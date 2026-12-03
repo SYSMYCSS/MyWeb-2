@@ -1,0 +1,5 @@
+{
+  "scripts": {
+    "deploy": "deno -Ar https://host.retiehe.com/cli deploy"
+  }
+}
