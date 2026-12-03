@@ -1653,6 +1653,7 @@ html:not([data-theme="dark"]) .side-nav__theme .icon-moon {
   color: color-mix(in srgb, var(--ink) 66%, transparent);
   text-shadow: 0 1px 10px color-mix(in srgb, var(--surface) 50%, transparent);
   display: -webkit-box;
+  line-clamp: 1;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
