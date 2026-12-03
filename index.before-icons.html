@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>云深 · 个人站</title>
+
+  <!-- ===== 主题：先定色再渲染，避免白底闪一下 ===== -->
+  <script>
+    (function () {
+      var t = '';
+      try { t = localStorage.getItem('furryTheme') || ''; } catch (e) {}
+      if (!t) {
+        try { t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { t = 'light'; }
+      }
+      if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+    })();
+  </script>
+
+  <!-- ===== 设备分流：手机走 ./mobile/，电脑留在当前页（本页就是电脑版） =====
+       判定优先级：?view= 参数 > 本地记忆 > UA/设备能力
+       用 navigator.userAgentData.mobile 作主判据 —— Windows/Linux 的 ARM 机器它也返回 false，
+       所以 Windows on ARM / Linux aarch64 不会被误判成手机。
+  -->
+  <script>
+    (function () {
+      var q = '';
+      try { q = new URLSearchParams(location.search).get('view') || ''; } catch (e) {}
+      var saved = '';
+      try { saved = sessionStorage.getItem('fv-view') || ''; } catch (e) {}
+
+      var force = q || saved;
+      var isMobile = null;
+      if (force === 'mobile') isMobile = true;
+      else if (force === 'desktop') isMobile = false;
+
+      function looksMobile() {
+        var uaData = navigator.userAgentData;
+        // 主判据：Chrome 系直接给出 mobile 布尔值，ARM 桌面上依然是 false
+        if (uaData && typeof uaData.mobile === 'boolean') return uaData.mobile;
+
+        var ua = navigator.userAgent || '';
+        var android = /Android/i.test(ua);
+        // 明确的桌面内核：Windows（含 ARM64）、Linux、X11/Mac 都算电脑
+        if (!android && /Windows NT|Win64|WOW64|X11|Macintosh|Linux (x86_64|i[3-6]86|aarch64|arm64|armv)/i.test(ua)) {
+          return false;
+        }
+        if (/iPhone|iPod|Android|Windows Phone|HarmonyOS|OpenHarmony|Mobile/i.test(ua)) return true;
+        if (/iPad/i.test(ua)) return true;
+
+        // 兜底：触屏 + 粗指针 + 屏幕短边很小，三者同时成立才当手机
+        var coarse = false;
+        try { coarse = matchMedia('(pointer: coarse)').matches; } catch (e) {}
+        var touch = (navigator.maxTouchPoints || 0) > 1;
+        var shortSide = Math.min(screen.width || 0, screen.height || 0);
+        return coarse && touch && shortSide > 0 && shortSide <= 620;
+      }
+
+      if (isMobile === null) isMobile = looksMobile();
+      if (q) { try { sessionStorage.setItem('fv-view', q); } catch (e) {} }
+
+      // 已经在手机版目录里就别再跳
+      if (isMobile && !/\/mobile(\/|$)/.test(location.pathname)) {
+        location.replace('./mobile/' + location.hash);
+      }
+    })();
+  </script>
+
+  <!-- ===== 样式 ===== -->
+  <link rel="stylesheet" href="./css/style.css">
+
+  <!-- ===== 图标 / 字体（按需追加） =====
+  <link rel="stylesheet" href="./assets/icons/xxx.css">
+  -->
+</head>
+<body class="is-splashing">
+
+  <!-- ===== 开屏（纯色底，不放背景图） ===== -->
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash__avatar" id="splashAvatar"></div>
+    <div class="splash__text">
+      <div class="splash__name" id="splashName"></div>
+      <div class="splash__tagline" id="splashTagline"></div>
+    </div>
+  </div>
+
+  <!-- ===== 背景层（furry.ist 图片 API，双层交替淡入） ===== -->
+  <div class="bg" id="bg" aria-hidden="true">
+    <div class="bg__layer" data-bg-layer="0"></div>
+    <div class="bg__layer" data-bg-layer="1"></div>
+    <div class="bg__scrim"></div>
+  </div>
+
+  <!-- ===== 左侧菜单热区（固定不动，只负责触发） ===== -->
+  <div class="nav-hotzone" aria-hidden="true"></div>
+
+  <aside class="side-nav" aria-label="主导航">
+    <ul class="side-nav__list">
+      <!-- 头像落点：开屏结束后头像停在这里 -->
+      <li class="side-nav__avatar-item">
+        <a class="side-nav__avatar" id="navAvatar" href="#hero" aria-label="回到主页" title="主页"></a>
+      </li>
+      <li>
+        <a class="side-nav__item is-current" data-page="home" href="#page-home" aria-label="主页" title="主页">
+          <svg class="side-nav__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M3 9.5 10 3l7 6.5" />
+            <path d="M5 9v7h10v-7" />
+          </svg>
+        </a>
+      </li>
+      <li>
+        <a class="side-nav__item" data-page="about" href="#page-about" aria-label="简介" title="简介">
+          <svg class="side-nav__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <circle cx="10" cy="6.6" r="2.9" />
+            <path d="M4.5 16.2c.7-2.6 2.9-4.1 5.5-4.1s4.8 1.5 5.5 4.1" />
+          </svg>
+        </a>
+      </li>
+      <li>
+        <a class="side-nav__item" data-page="blog" href="#page-blog" aria-label="博客" title="博客">
+          <svg class="side-nav__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M5 3h7l3 3v11H5z" />
+            <path d="M11.5 3v3.2h3.2" />
+            <path d="M8 9.5h4.5M8 12.3h5M8 15h3" />
+          </svg>
+        </a>
+      </li>
+      <li>
+        <a class="side-nav__item" data-page="contact" href="#page-contact" aria-label="联系" title="联系">
+          <svg class="side-nav__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M4 6.2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9.2L5.5 17v-2.8H6a2 2 0 0 1-2-2z" />
+            <path d="M7.5 9h5M7.5 11.6h3" />
+          </svg>
+        </a>
+      </li>
+
+      <!-- 主题切换：距上面最后一项 18px，与头像距第一项一致 -->
+      <li class="side-nav__theme-item">
+        <button class="side-nav__item side-nav__theme" id="themeToggle" type="button"
+                aria-label="切换主题" title="切换主题">
+          <span class="side-nav__icon-wrap">
+            <svg class="side-nav__icon icon-sun" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <circle cx="10" cy="10" r="3.6" />
+              <path d="M10 2.6v1.6M10 15.8v1.6M2.6 10h1.6M15.8 10h1.6M4.8 4.8l1.1 1.1M14.1 14.1l1.1 1.1M15.2 4.8l-1.1 1.1M5.9 14.1l-1.1 1.1" />
+            </svg>
+            <svg class="side-nav__icon icon-moon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <path d="M15.6 12.2a6 6 0 0 1-7.8-7.8 6.2 6.2 0 1 0 7.8 7.8z" />
+            </svg>
+          </span>
+        </button>
+      </li>
+
+      <!-- 设置：紧贴主题钮下面，落在菜单最底部 -->
+      <li class="side-nav__settings-item">
+        <button class="side-nav__item side-nav__settings" id="settingsBtn" type="button"
+                aria-label="设置" title="设置">
+          <svg class="side-nav__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M3.4 6.4h5.2M12 6.4h4.6M3.4 13.6h3.4M10.6 13.6h6" />
+            <circle cx="10.3" cy="6.4" r="1.9" />
+            <circle cx="8.9" cy="13.6" r="1.9" />
+          </svg>
+        </button>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- ===== 顶部导航（吸顶） ===== -->
+  <header class="site-header">
+    <nav class="site-nav">
+      <span class="nav-logo"></span>
+      <ul class="nav-list">
+        <!-- 导航项占位 -->
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ===== 主内容区 ===== -->
+  <main class="site-main">
+
+    <!-- 区块：首屏 / Hero -->
+    <section class="page section-hero is-active" id="page-home" data-page-key="home">
+      <div class="hero is-idle">
+        <!-- 左：头像 + 名字 + 简介（内容留白，先用占位字符） -->
+        <div class="hero__intro">
+          <div class="hero__avatar" data-hero="avatar" role="img" aria-label="头像"></div>
+          <h1 class="hero__name" data-hero="name">姓名 · 占位</h1>
+          <p class="hero__brief" data-hero="brief">
+            这里是个人简介的占位文字，正式内容之后再替换。简述我在做什么、关注什么方向，
+            以及这个页面大概会收些什么东西。
+          </p>
+
+          <!-- 当前状态：呼吸点 + 一句话 + 本地时间 -->
+          <div class="hero__status" data-hero-extra>
+            <i class="hero__pulse" aria-hidden="true"></i>
+            <span class="hero__status-text">状态占位 · 正在收尾这个页面</span>
+            <time class="hero__status-time" id="heroClock">--:--</time>
+          </div>
+
+          <!-- 在用的工具链：与简介同宽的一行小胶囊 -->
+          <div class="hero__stack" data-hero-extra>
+            <span class="hero__stack-label">在用的工具</span>
+            <span class="hero__stack-list">
+              <span class="hero__chip">VS Code</span>
+              <span class="hero__chip">Figma</span>
+              <span class="hero__chip">Git</span>
+              <span class="hero__chip">Docker</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- 右：三项数据，各自进场 / 退场 -->
+        <div class="hero__stats" data-hero-group="stats">
+          <div class="stat" data-hero="stat" data-stat="views">
+            <span class="stat__label">网站访问次数</span>
+            <span class="stat__figure">
+              <strong class="stat__value" data-count="1024">0</strong>
+              <span class="stat__unit">次</span>
+            </span>
+          </div>
+
+          <div class="stat" data-hero="stat" data-stat="projects">
+            <span class="stat__label">项目数量</span>
+            <span class="stat__figure">
+              <strong class="stat__value" data-count="12">0</strong>
+              <span class="stat__unit">个</span>
+            </span>
+          </div>
+
+          <div class="stat" data-hero="stat" data-stat="langs">
+            <span class="stat__label">常用编程语言</span>
+            <span class="stat__figure stat__figure--langs">
+              <span class="stat__lang">TypeScript</span>
+              <span class="stat__lang">Rust</span>
+              <span class="stat__lang">C#</span>
+            </span>
+          </div>
+
+          <!-- 最近在做：与数据卡同宽的紧凑列表 -->
+          <div class="hero__recents" data-hero-extra>
+            <span class="hero__recents-label">最近在做</span>
+            <ul class="hero__recents-list">
+              <li>
+                <span class="hero__recents-index">01</span>
+                <span class="hero__recents-name">个人网站 v1</span>
+                <span class="hero__recents-note">单屏 · 页内换页</span>
+              </li>
+              <li>
+                <span class="hero__recents-index">02</span>
+                <span class="hero__recents-name">桌面工具集</span>
+                <span class="hero__recents-note">转换与整理</span>
+              </li>
+              <li>
+                <span class="hero__recents-index">03</span>
+                <span class="hero__recents-name">视觉实验</span>
+                <span class="hero__recents-note">动效与界面</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- 联络方式：一行胶囊，和数据卡同宽 -->
+          <nav class="hero__socials" data-hero-extra aria-label="联络方式">
+            <a class="hero__social" href="#">GitHub</a>
+            <a class="hero__social" href="#">Bilibili</a>
+            <a class="hero__social" href="#">QQ</a>
+            <a class="hero__social" href="#">Email</a>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <!-- 页：简介（中轴竖线 + 左右交替的毛玻璃内容块） -->
+    <section class="page" id="page-about" data-page-key="about" hidden>
+      <div class="about">
+        <!-- 页头：只留小标，右上角放两条元信息；名片表移到页尾 -->
+        <header class="about__head">
+          <div class="about__head-main">
+            <span class="about__kicker" data-in="wipe" data-dir="left">ABOUT · 简介</span>
+          </div>
+          <dl class="about__meta" data-in="rise" data-dir="right">
+            <div class="about__meta-item">
+              <dt>最近更新</dt>
+              <dd>2026.11.26</dd>
+            </div>
+            <div class="about__meta-item">
+              <dt>版本</dt>
+              <dd>v1.0</dd>
+            </div>
+          </dl>
+        </header>
+
+        <!-- 中轴只包住下面三块内容：页头表格不在轴上，自然没有连接线 -->
+        <div class="about__body">
+          <!-- 中轴竖线：真实元素，才能参与进场/退场动画（从中心向上下生长） -->
+          <span class="about__axis" data-in="axis" aria-hidden="true"></span>
+
+          <div class="about__row">
+            <h2 class="about__title" data-in="wipe" data-dir="left">
+              <span class="about__index">01</span>
+              我是谁
+            </h2>
+            <div class="about__bubble" data-in="rise" data-dir="right">
+              <p class="about__text">
+                我的名字叫云深——听起来是有点怪，可它确实来自一次背古诗时的灵光一现，
+                当时只觉得挺有深意，如今回头看，还挺中二的。
+              </p>
+              <p class="about__text">
+                是一只矮矮小小的狼狐。真的不是我不想长高，是我的设定不允许我长那么高啦
+                （本人身高 186，真的不是 xst）。
+              </p>
+              <p class="about__text">
+                大家给他取的外号叫云云，不过我更喜欢叫他糊糊——这真不是那个糊糊，不可以吃啊
+                （<del class="struck">护食</del>）。也不是煤气罐，不准叫我煤气罐！
+              </p>
+              <span class="about__node" aria-hidden="true"></span>
+              <span class="about__link" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <div class="about__row about__row--flip">
+            <h2 class="about__title" data-in="wipe" data-dir="right">
+              <span class="about__index">02</span>
+              世界观
+            </h2>
+            <div class="about__bubble" data-in="rise" data-dir="left">
+              <p class="about__text">
+                在世界观设定里，他应该是一只同时掌握冰元素和治愈能力的小狐狸；
+                只是冰系能力实在不好解释，于是干脆变成狼狐了。
+              </p>
+              <p class="about__text">
+                云深没接触过太高深的教育，是被当成一只小宠物收养的，
+                后来凭出色的外貌得到了不少宠幸（不是卖色相啦 qwq）。
+              </p>
+              <p class="about__text">
+                很爱自己的主人（<del class="struck">其实是爱起草装修计划</del>）。
+              </p>
+              <span class="about__node" aria-hidden="true"></span>
+              <span class="about__link" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <div class="about__row">
+            <h2 class="about__title" data-in="wipe" data-dir="left">
+              <span class="about__index">03</span>
+              我能干什么
+            </h2>
+            <div class="about__bubble" data-in="rise" data-dir="right">
+              <p class="about__text">
+                嗷呜，我可是一只在编程上无所不能的小兽兽（<del class="struck">仅限 Token 用光前</del>）。
+              </p>
+              <p class="about__text">
+                本狐喜欢打 MC，不过 FPS 是纯糖人（哭），也爱玩一些像素类的剧情佳作（细糠），
+                偶尔还会碰点十分猎奇的游戏。
+              </p>
+              <p class="about__text">
+                学的是自动化，但好像跟我擅长、想学的都不太搭边：本狐擅长客户端开发，
+                偏偏学的全是客户端的编程语言。
+              </p>
+              <p class="about__text">
+                当然，也在积极学习和尝试 UI 设计，已经成功做出一个十分反人类的东西了
+                （本来就是给兽用的 awa）。本狐不是销售台，不要拐我！
+              </p>
+              <span class="about__node" aria-hidden="true"></span>
+              <span class="about__link" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <div class="about__row about__row--flip">
+            <h2 class="about__title" data-in="wipe" data-dir="right">
+              <span class="about__index">04</span>
+              怎么拐我
+            </h2>
+            <div class="about__bubble" data-in="rise" data-dir="left">
+              <p class="about__text">
+                <del class="struck">一般只需要一个面包，我就会乖乖跟你走。</del>
+              </p>
+              <span class="about__node" aria-hidden="true"></span>
+              <span class="about__link" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 页尾：基本信息表（只放文档里那张表的三项，不进中轴，没有连接线） -->
+        <div class="about__card" data-in="rise" data-dir="left">
+          <table class="about__table">
+            <tbody>
+              <tr>
+                <td>
+                  <span class="about__cell-label">技术栈</span>
+                  <span class="about__cell-value">C# · VB.NET / VB6 · Python · Kotlin（刚学）</span>
+                </td>
+                <td>
+                  <span class="about__cell-label">使用工具</span>
+                  <span class="about__cell-value">VS · VS Code · PyCharm · Android Studio · Dev-C++ · Sublime Text · PS · XD · GreenFish icon · Edge 浏览器 · FFmpeg</span>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="2">
+                  <span class="about__cell-label">特别的地方</span>
+                  <span class="about__cell-value">佛祖镇压：设计一个按钮，点击将一个 Python 的佛祖注释复制到剪贴板。</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 页：博客（列表 + 详情） -->
+    <section class="page page--blog" id="page-blog" data-page-key="blog" hidden>
+      <div class="blog" id="blogList">
+        <header class="blog__head">
+          <div class="blog__head-main">
+            <span class="blog__kicker" data-in="wipe" data-dir="left">BLOG · 博客</span>
+            <h1 class="blog__heading" data-in="wipe" data-dir="left">写在这里的占位记录</h1>
+          </div>
+          <span class="blog__count" data-in="rise" data-dir="right">共 3 篇</span>
+        </header>
+        <div class="blog__stream">
+          <div class="blog__posts" id="blogPosts"></div>
+        </div>
+      </div>
+
+      <div class="blog-detail" id="blogDetail" hidden>
+        <header class="blog-detail__head">
+          <button class="blog-detail__back" id="blogBack" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <path d="M12.5 4.5 6.5 10l6 5.5" />
+            </svg>
+            <span>返回列表</span>
+          </button>
+          <span class="blog-detail__meta" id="blogDetailMeta"></span>
+        </header>
+        <h1 class="blog-detail__title" id="blogDetailTitle"></h1>
+        <div class="blog-detail__panel">
+          <div class="blog-detail__scroll" id="blogDetailBody"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 页：联系（四条联系方式 + 复制） -->
+    <section class="page" id="page-contact" data-page-key="contact" hidden>
+      <div class="contact">
+        <header class="contact__head">
+          <span class="contact__kicker" data-in="wipe" data-dir="left">CONTACT · 联系</span>
+          <h1 class="contact__title" data-in="wipe" data-dir="left">想聊点什么，直接找我</h1>
+          <p class="contact__lead" data-in="rise" data-dir="right">
+            约稿、合作、问技术问题都可以，下面四个通道任选；点卡片就复制，标了箭头的会直接打开。
+          </p>
+        </header>
+
+        <div class="contact__grid">
+          <a
+            class="contact-card"
+            data-in="rise"
+            data-dir="left"
+            href="https://github.com/SYSMYCSS"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="contact-card__mark">GH</span>
+            <span class="contact-card__body">
+              <span class="contact-card__label">GitHub</span>
+              <span class="contact-card__value">SYSMYCSS</span>
+            </span>
+            <span class="contact-card__action">打开 →</span>
+          </a>
+
+          <a class="contact-card" data-in="rise" data-dir="right" href="#page-contact" data-copy="占位 · B 站主页链接">
+            <span class="contact-card__mark">B</span>
+            <span class="contact-card__body">
+              <span class="contact-card__label">Bilibili</span>
+              <span class="contact-card__value">占位 · 主页链接</span>
+            </span>
+            <span class="contact-card__action">复制</span>
+          </a>
+
+          <a class="contact-card" data-in="rise" data-dir="left" href="#page-contact" data-copy="1052596524">
+            <span class="contact-card__mark">QQ</span>
+            <span class="contact-card__body">
+              <span class="contact-card__label">QQ</span>
+              <span class="contact-card__value">1052596524</span>
+            </span>
+            <span class="contact-card__action">复制</span>
+          </a>
+
+          <a class="contact-card" data-in="rise" data-dir="right" href="#page-contact" data-copy="占位 · 邮箱地址">
+            <span class="contact-card__mark">@</span>
+            <span class="contact-card__body">
+              <span class="contact-card__label">邮箱</span>
+              <span class="contact-card__value">占位 · 邮箱地址</span>
+            </span>
+            <span class="contact-card__action">复制</span>
+          </a>
+        </div>
+
+        <p class="contact__note" data-in="rise" data-dir="left">
+          静态托管没有后端，留言表单先不接；想说的话比较长，发邮件最稳妥，或者在这些平台上私信我。
+        </p>
+        <a class="contact__switch" href="./mobile/" id="toMobile">手机版 →</a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== 页脚 ===== -->
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <!-- ===== 设置面板（侧栏齿轮打开；点遮罩 / 关闭 / Esc 收起） ===== -->
+  <div class="sheet" id="settingsSheet" hidden>
+    <div class="sheet__scrim" data-sheet-close></div>
+    <div class="sheet__card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <header class="sheet__head">
+        <span class="sheet__title" id="settingsTitle">设置</span>
+        <button class="sheet__close" type="button" data-sheet-close aria-label="关闭设置">
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M5.5 5.5l9 9M14.5 5.5l-9 9" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="sheet__row">
+        <span class="sheet__label">外观</span>
+        <div class="seg" id="themeSeg">
+          <button class="seg__btn" type="button" data-theme-set="light" aria-pressed="false">浅色</button>
+          <button class="seg__btn" type="button" data-theme-set="dark" aria-pressed="false">深色</button>
+        </div>
+      </div>
+
+      <div class="sheet__row">
+        <span class="sheet__label">版本</span>
+        <span class="sheet__value">v1.0 · 2026.11</span>
+      </div>
+
+      <a class="sheet__link" href="./mobile/" id="toMobile2">查看手机版 →</a>
+    </div>
+  </div>
+
+  <!-- ===== 脚本 ===== -->
+  <script src="./js/blog-data.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
+

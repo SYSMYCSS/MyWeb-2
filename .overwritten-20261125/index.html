@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eef0f3">
+  <meta name="description" content="一个收纳作品、笔记与灵感的个人空间。">
+  <title>个人空间 · Personal Space</title>
+
+  <!-- ===== 样式 ===== -->
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f4f6f8'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%231a1a1a' stroke-opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%231a1a1a'/%3E%3C/svg%3E">
+</head>
+<body class="is-splashing">
+
+  <!-- ===== 开屏 ===== -->
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash__avatar" id="splashAvatar"></div>
+    <div class="splash__text">
+      <div class="splash__name" id="splashName"></div>
+      <div class="splash__tagline" id="splashTagline"></div>
+    </div>
+  </div>
+
+  <!-- ===== 背景层（furry.ist 图片 API，双层交替淡入） ===== -->
+  <div class="bg" id="bg" aria-hidden="true">
+    <div class="bg__layer" data-bg-layer="0"></div>
+    <div class="bg__layer" data-bg-layer="1"></div>
+    <div class="bg__scrim"></div>
+  </div>
+
+  <!-- 换页时的一层柔光，用来遮住内容替换的瞬间 -->
+  <div class="page-veil" id="pageVeil" aria-hidden="true"></div>
+
+  <!-- ===== 左侧菜单热区（桌面端悬停触发） ===== -->
+  <div class="nav-hotzone" aria-hidden="true"></div>
+
+  <aside class="side-nav" aria-label="主导航">
+    <ul class="side-nav__list">
+      <!-- 头像落点：开屏结束后头像停在这里 -->
+      <li class="side-nav__avatar-item">
+        <a class="side-nav__avatar" id="navAvatar" href="#page-home" aria-label="回到主页" title="主页"></a>
+      </li>
+      <li>
+        <a class="side-nav__item is-current" data-page="home" href="#page-home" aria-label="主页" title="主页" aria-current="page">
+          <svg class="side-nav__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M3 9.5 10 3l7 6.5" />
+            <path d="M5 9v7h10v-7" />
+          </svg>
+        </a>
+      </li>
+      <li>
+        <a class="side-nav__item" data-page="about" href="#page-about" aria-label="简介" title="简介">
+          <svg class="side-nav__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <circle cx="10" cy="6.6" r="2.9" />
+            <path d="M4.5 16.2c.7-2.6 2.9-4.1 5.5-4.1s4.8 1.5 5.5 4.1" />
+          </svg>
+        </a>
+      </li>
+      <li>
+        <a class="side-nav__item" data-page="blog" href="#page-blog" aria-label="博客" title="博客">
+          <svg class="side-nav__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M5 3h7l3 3v11H5z" />
+            <path d="M11.5 3v3.2h3.2" />
+            <path d="M8 9.5h4.5M8 12.3h5M8 15h3" />
+          </svg>
+        </a>
+      </li>
+      <li>
+        <a class="side-nav__item" data-page="contact" href="#page-contact" aria-label="留言" title="留言">
+          <svg class="side-nav__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M4 6.2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9.2L5.5 17v-2.8H6a2 2 0 0 1-2-2z" />
+            <path d="M7.5 9h5M7.5 11.6h3" />
+          </svg>
+        </a>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- ===== 顶部信息栏 ===== -->
+  <header class="site-header">
+    <nav class="site-nav" aria-label="站点信息">
+      <a class="brand" href="#page-home" data-goto="home" aria-label="回到主页">
+        <span class="brand__mark" aria-hidden="true"><span></span></span>
+        <span class="brand__copy">
+          <strong>PERSONAL SPACE</strong>
+          <span>个人空间</span>
+        </span>
+      </a>
+
+      <div class="site-nav__meta">
+        <span class="site-nav__status"><i aria-hidden="true"></i>开放交流</span>
+        <span class="site-nav__divider" aria-hidden="true"></span>
+        <span class="site-nav__clock">
+          <span id="localTime">--:--</span>
+          <small>LOCAL</small>
+        </span>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ===== 主内容区 ===== -->
+  <main class="site-main">
+
+    <!-- 区块：首屏 / Home -->
+    <section class="page page--home is-active" id="page-home" data-page-key="home" aria-labelledby="homeTitle">
+      <div class="home is-idle">
+
+        <div class="home__topline" data-hero="topline">
+          <span class="home__eyebrow"><i aria-hidden="true"></i>WELCOME TO MY SPACE</span>
+          <span class="home__rule" aria-hidden="true"></span>
+          <span class="home__index">PORTFOLIO / 2026</span>
+        </div>
+
+        <div class="hero">
+          <div class="hero__glow" aria-hidden="true"></div>
+
+          <div class="hero__main">
+            <div class="hero__avatar-wrap" data-hero="avatar">
+              <span class="hero__avatar">头像</span>
+              <span class="hero__avatar-ring" aria-hidden="true"></span>
+              <span class="hero__avatar-status" aria-label="在线"></span>
+            </div>
+
+            <p class="hero__role" data-hero="role">
+              <span>CREATIVE DEVELOPER</span>
+              <span>界面 / 交互 / 影像</span>
+            </p>
+
+            <h1 class="hero__name" id="homeTitle" data-hero="name">姓名 · 占位</h1>
+
+            <p class="hero__brief" data-hero="brief">
+              在设计与代码之间来回走动，喜欢把模糊的想法打磨成清晰、好用、带一点惊喜的数字体验。
+              这个空间用来收纳作品、笔记，以及沿途收集的灵感。
+            </p>
+
+            <div class="hero__tags" data-hero="tags" aria-label="关注方向">
+              <span>UI / UX</span>
+              <span>Front-end</span>
+              <span>Creative Coding</span>
+              <span>Photography</span>
+            </div>
+
+            <div class="hero__actions" data-hero="actions">
+              <a class="button button--solid" href="#page-about" data-goto="about">
+                认识我
+                <svg class="button__arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 10h11M10.5 4.8 15.7 10l-5.2 5.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </a>
+              <a class="button button--glass" href="mailto:hello@example.com">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="2.7" y="4.4" width="14.6" height="11.2" rx="2.6" stroke="currentColor" stroke-width="1.3"/>
+                  <path d="m3.8 6.2 5.4 4.1c.47.36 1.13.36 1.6 0l5.4-4.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                </svg>
+                打个招呼
+              </a>
+            </div>
+          </div>
+
+          <aside class="hero__aside" aria-label="数据与备注">
+            <div class="snapshot" data-hero="aside">
+              <div class="snapshot__glow" aria-hidden="true"></div>
+              <header class="snapshot__head">
+                <div>
+                  <span class="mini-label">SNAPSHOT</span>
+                  <h2>近况速写</h2>
+                </div>
+                <span class="snapshot__badge"><i aria-hidden="true"></i>LIVE</span>
+              </header>
+
+              <div class="snapshot__stats">
+                <div class="stat" data-stat="views">
+                  <span class="stat__label">网站访问次数</span>
+                  <span class="stat__figure">
+                    <strong class="stat__value" data-count="1024">0</strong>
+                    <span class="stat__unit">次</span>
+                  </span>
+                </div>
+
+                <div class="stat" data-stat="projects">
+                  <span class="stat__label">项目数量</span>
+                  <span class="stat__figure">
+                    <strong class="stat__value" data-count="12">0</strong>
+                    <span class="stat__unit">个</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="snapshot__langs">
+                <span class="stat__label">常用编程语言</span>
+                <div class="lang-list">
+                  <span>TypeScript</span>
+                  <span>Rust</span>
+                  <span>C#</span>
+                </div>
+              </div>
+
+              <footer class="snapshot__foot">
+                <span>持续更新中</span>
+                <a href="#page-about" data-goto="about">
+                  更多信息
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M4 10h11M10.5 4.8 15.7 10l-5.2 5.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </a>
+              </footer>
+            </div>
+
+            <div class="hero__note" data-hero="aside">
+              <span class="mini-label">NOTE TO SELF</span>
+              <p>“把好奇心，做成看得见的东西。”</p>
+              <small>写给未来的自己</small>
+            </div>
+          </aside>
+        </div>
+
+        <div class="home__bottom">
+          <div class="focus-grid">
+            <article class="focus-card" data-hero="focus">
+              <span class="focus-card__icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <rect x="3.2" y="3.2" width="5.6" height="5.6" rx="1.7" stroke="currentColor" stroke-width="1.3"/>
+                  <rect x="11.2" y="3.2" width="5.6" height="5.6" rx="1.7" stroke="currentColor" stroke-width="1.3"/>
+                  <rect x="3.2" y="11.2" width="5.6" height="5.6" rx="1.7" stroke="currentColor" stroke-width="1.3"/>
+                  <circle cx="14" cy="14" r="2.8" stroke="currentColor" stroke-width="1.3"/>
+                </svg>
+              </span>
+              <div>
+                <span class="focus-card__index">01</span>
+                <h2>界面与体验</h2>
+                <p>从结构到细节，把复杂的信息整理成清晰、舒服的界面。</p>
+              </div>
+            </article>
+
+            <article class="focus-card" data-hero="focus">
+              <span class="focus-card__icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="m7 5.8-4 4.2 4 4.2M13 5.8l4 4.2-4 4.2M11.4 3.4 8.6 16.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <div>
+                <span class="focus-card__index">02</span>
+                <h2>代码与实现</h2>
+                <p>让设计真正跑起来，在浏览器里打磨交互、性能与细节。</p>
+              </div>
+            </article>
+
+            <article class="focus-card" data-hero="focus">
+              <span class="focus-card__icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M10 2.7c.6 4 2.5 5.9 6.5 6.5-4 .6-5.9 2.5-6.5 6.5-.6-4-2.5-5.9-6.5-6.5 4-.6 5.9-2.5 6.5-6.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                  <path d="M15.8 14c.2 1.2.8 1.8 2 2-1.2.2-1.8.8-2 2-.2-1.2-.8-1.8-2-2 1.2-.2 1.8-.8 2-2Z" fill="currentColor" opacity=".5"/>
+                </svg>
+              </span>
+              <div>
+                <span class="focus-card__index">03</span>
+                <h2>影像与观察</h2>
+                <p>用镜头和日常记录灵感，保持对世界的好奇。</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="home__footline" data-hero="footline">
+            <a class="home__scroll" href="#page-about" data-goto="about">
+              <span>SCROLL TO EXPLORE</span>
+              <i aria-hidden="true"></i>
+            </a>
+            <span>更多内容正在慢慢生长</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 区块：关于 / About（自然滚动） -->
+    <section class="page page--about" id="page-about" data-page-key="about" aria-labelledby="aboutTitle" hidden>
+      <div class="about">
+
+        <header class="about__head">
+          <div class="about__head-copy">
+            <span class="about__kicker">ABOUT · 关于</span>
+            <h1 class="about__heading" id="aboutTitle">
+              在代码和设计之间，<br>
+              <span>做一些有趣的东西。</span>
+            </h1>
+          </div>
+
+          <div class="about__head-note">
+            <p class="about__lead">
+              这里记录最近在做什么，以及面对设计和代码时的一些坚持。内容仍在慢慢补充，
+              但希望你先感受到这个空间的气质：轻松、克制，保留一点好奇。
+            </p>
+            <span class="about__head-caption">一边做，一边补充。</span>
+          </div>
+        </header>
+
+        <div class="about__body">
+          <aside class="about__toc" aria-label="关于页目录">
+            <span class="about__toc-label">CONTENTS</span>
+            <nav>
+              <a class="is-active" href="#about-who"><i>01</i><span>关于我</span></a>
+              <a href="#about-doing"><i>02</i><span>最近在做</span></a>
+              <a href="#about-working"><i>03</i><span>工作方式</span></a>
+            </nav>
+            <p class="about__toc-note">慢一点，也是一种前进。</p>
+          </aside>
+
+          <div class="about__content">
+            <article class="about-block" id="about-who">
+              <header class="about-block__head">
+                <span class="about-block__num">01</span>
+                <div>
+                  <span class="mini-label">WHO I AM</span>
+                  <h2>关于我</h2>
+                </div>
+              </header>
+              <div class="about-block__body">
+                <p class="about-block__lead">
+                  一个在理性与感性之间找平衡的人，喜欢把复杂的事情做简单，也喜欢给简单的事情加一点温度。
+                </p>
+                <p>
+                  我习惯从结构开始思考，再用视觉把情绪补上。写代码的时候会惦记排版，做设计的时候会考虑实现，
+                  两件事在我这里不是分工，而是同一种表达方式。工作之外，会拍一些照片、收集字体、观察街道，
+                  也会花很长时间调整一个别人未必注意到的细节。
+                </p>
+                <p>
+                  这个页面还留有一些空白，因为关于自己的描述总在变化。与其一次写完，不如边做边补充。
+                </p>
+                <div class="about-block__tags" aria-label="关键词">
+                  <span>好奇</span>
+                  <span>克制</span>
+                  <span>细节控</span>
+                  <span>持续学习</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="about-block" id="about-doing">
+              <header class="about-block__head">
+                <span class="about-block__num">02</span>
+                <div>
+                  <span class="mini-label">WHAT I DO</span>
+                  <h2>最近在做</h2>
+                </div>
+              </header>
+
+              <div class="doing-grid">
+                <div class="doing-card">
+                  <span class="doing-card__icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none">
+                      <rect x="3.2" y="3.2" width="5.6" height="5.6" rx="1.7" stroke="currentColor" stroke-width="1.3"/>
+                      <rect x="11.2" y="3.2" width="5.6" height="5.6" rx="1.7" stroke="currentColor" stroke-width="1.3"/>
+                      <rect x="3.2" y="11.2" width="5.6" height="5.6" rx="1.7" stroke="currentColor" stroke-width="1.3"/>
+                      <circle cx="14" cy="14" r="2.8" stroke="currentColor" stroke-width="1.3"/>
+                    </svg>
+                  </span>
+                  <h3>界面与体验</h3>
+                  <p>梳理信息结构，打磨视觉语言，让每一次使用都更顺手一点。</p>
+                </div>
+
+                <div class="doing-card">
+                  <span class="doing-card__icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none">
+                      <path d="m7 5.8-4 4.2 4 4.2M13 5.8l4 4.2-4 4.2M11.4 3.4 8.6 16.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <h3>前端与交互</h3>
+                  <p>把设计稿变成有呼吸的页面，关注动效、节奏和真实的设备体验。</p>
+                </div>
+
+                <div class="doing-card">
+                  <span class="doing-card__icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none">
+                      <path d="M10 2.7c.6 4 2.5 5.9 6.5 6.5-4 .6-5.9 2.5-6.5 6.5-.6-4-2.5-5.9-6.5-6.5 4-.6 5.9-2.5 6.5-6.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <h3>影像与记录</h3>
+                  <p>用镜头收集光线和瞬间，也把这些感受偷偷带回到设计里。</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="about-block" id="about-working">
+              <header class="about-block__head">
+                <span class="about-block__num">03</span>
+                <div>
+                  <span class="mini-label">HOW I WORK</span>
+                  <h2>工作方式</h2>
+                </div>
+              </header>
+
+              <div class="principle-list">
+                <div class="principle">
+                  <span>01</span>
+                  <div>
+                    <h3>先理解，再动手</h3>
+                    <p>不急着进入视觉，先弄清楚问题是什么、给谁用、为什么值得做。</p>
+                  </div>
+                </div>
+                <div class="principle">
+                  <span>02</span>
+                  <div>
+                    <h3>少一点，但好一点</h3>
+                    <p>删掉不必要的装饰，把注意力留给真正重要的内容和交互。</p>
+                  </div>
+                </div>
+                <div class="principle">
+                  <span>03</span>
+                  <div>
+                    <h3>细节值得被认真对待</h3>
+                    <p>一个恰到好处的圆角、一段顺滑的过渡，都会让体验变得不一样。</p>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <div class="about__closing">
+              <div>
+                <span class="mini-label">SAY HELLO</span>
+                <p>如果你也在做有趣的事情，欢迎来聊聊。</p>
+              </div>
+              <a class="button button--light" href="mailto:hello@example.com">
+                写封邮件
+                <svg class="button__arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 10h11M10.5 4.8 15.7 10l-5.2 5.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 页：博客（待填） -->
+    <section class="page" id="page-blog" data-page-key="blog" hidden></section>
+
+    <!-- 页：留言（待填） -->
+    <section class="page" id="page-contact" data-page-key="contact" hidden></section>
+
+  </main>
+
+  <!-- ===== 页脚 ===== -->
+  <footer class="site-footer" id="site-footer">
+    <div class="footer__inner">
+      <span class="footer__brand">
+        <i aria-hidden="true"></i>
+        PERSONAL SPACE
+      </span>
+      <span class="footer__note">以好奇心为驱动，持续建设中。</span>
+      <span class="footer__meta">© <span id="footerYear">2026</span> · MADE WITH CARE</span>
+    </div>
+  </footer>
+
+  <!-- ===== 脚本 ===== -->
+  <script src="./js/main.js"></script>
+</body>
+</html>

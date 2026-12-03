@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>半固态车型的“后期成本黑箱” · M2 问题定义报告</title>
+<style>
+:root{
+  --bg:#f7f4fb; --card:#ffffff; --ink:#241b33; --dim:#6d637e;
+  --accent:#7b3fe4; --accent-2:#f0568c; --accent-3:#17a9a3;
+  --line:rgba(36,27,51,.10); --soft:#efe9f8;
+  --rainbow:linear-gradient(100deg,#7b3fe4 0%,#f0568c 48%,#17a9a3 100%);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;line-height:1.78;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.grid-bg{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(123,63,228,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(123,63,228,.055) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:linear-gradient(to bottom,#000 0%,transparent 82%);mask-image:linear-gradient(to bottom,#000 0%,transparent 82%)}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.16;background-image:radial-gradient(rgba(36,27,51,.20) .5px,transparent .5px);background-size:5px 5px}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 28px}
+nav{position:sticky;top:0;z-index:30;backdrop-filter:blur(16px);background:rgba(247,244,251,.86);border-bottom:1px solid var(--line)}
+nav .inner{max-width:1180px;margin:0 auto;padding:.85rem 28px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+nav .logo{display:flex;align-items:center;gap:.55rem;font-weight:800;letter-spacing:.02em;font-size:.92rem}
+nav .logo .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block}
+nav .links{display:flex;gap:1.15rem;font-size:.78rem;color:var(--dim);flex-wrap:wrap}
+nav .links a{color:inherit;text-decoration:none}
+nav .badge{font-size:.7rem;padding:.2rem .6rem;border-radius:999px;background:var(--soft);color:var(--accent);font-weight:700}
+.hero{min-height:86vh;display:flex;flex-direction:column;justify-content:center;padding:6rem 0 4rem;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:800;margin-bottom:1.6rem}
+.hero h1{font-size:clamp(2.6rem,8vw,6.2rem);line-height:.98;letter-spacing:-.055em;font-weight:900;margin-bottom:1.4rem}
+.rainbow{background:var(--rainbow);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stroke{color:transparent;-webkit-text-stroke:1.5px rgba(123,63,228,.55)}
+.hero .sub{font-size:clamp(1.05rem,2.2vw,1.5rem);font-weight:700;color:var(--ink);margin-bottom:1rem}
+.hero .desc{max-width:720px;color:var(--dim);font-size:1rem}
+.hero .note{margin-top:1rem;font-size:.8rem;color:var(--dim)}
+.meta{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:2.6rem}
+.chip{display:inline-flex;align-items:center;gap:.4rem;font-size:.76rem;font-weight:600;background:var(--card);border:1px solid var(--line);padding:.42rem .85rem;border-radius:999px;color:var(--dim)}
+.hero .ghost{position:absolute;right:-2rem;top:16%;font-size:clamp(6rem,17vw,15rem);font-weight:900;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:1px rgba(123,63,228,.13);pointer-events:none;user-select:none;line-height:1}
+.section{padding:5.5rem 0;position:relative}
+.sec-head{display:flex;align-items:flex-start;gap:1.4rem;margin-bottom:2.6rem;border-top:1px solid var(--line);padding-top:2.2rem}
+.sec-head .num{font-size:clamp(2.6rem,6vw,5rem);font-weight:900;line-height:.9;color:transparent;-webkit-text-stroke:1.4px rgba(123,63,228,.40);flex:none}
+.sec-head h2{font-size:clamp(1.5rem,3.4vw,2.5rem);font-weight:850;letter-spacing:-.02em;line-height:1.25}
+.sec-head p{color:var(--dim);font-size:.9rem;margin-top:.5rem;max-width:760px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1.5rem;box-shadow:0 2px 16px rgba(36,27,51,.035)}
+.card h3{font-size:1rem;font-weight:800;margin-bottom:.7rem;display:flex;align-items:center;gap:.5rem}
+.card h3 .k{font-size:.72rem;font-weight:800;color:var(--accent);background:var(--soft);padding:.12rem .45rem;border-radius:6px}
+.card p{font-size:.855rem;color:#43394f;line-height:1.78}
+.card .facts{margin-top:.9rem;display:flex;flex-wrap:wrap;gap:.35rem}
+.fact{font-size:.7rem;font-weight:700;background:var(--soft);color:#5b33b8;padding:.2rem .5rem;border-radius:6px}
+.tag{display:inline-flex;align-items:center;gap:.3rem;font-size:.68rem;font-weight:800;padding:.16rem .5rem;border-radius:5px;letter-spacing:.02em}
+.e1{background:rgba(23,169,163,.13);color:#0d766f}
+.e2{background:rgba(123,63,228,.11);color:#6231bd}
+.e3{background:rgba(240,86,140,.13);color:#b03066}
+.chain{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.4rem}
+.chain .step{flex:1 1 190px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.85rem 1rem;font-size:.78rem}
+.chain .step b{display:block;color:var(--accent);font-size:.72rem;letter-spacing:.04em;margin-bottom:.25rem}
+.chain .step span{color:var(--dim)}
+.group-title{display:flex;align-items:center;gap:.5rem;font-size:.8rem;font-weight:800;color:var(--accent);letter-spacing:.06em;margin:1.8rem 0 .8rem}
+.group-title:first-child{margin-top:0}
+.quotes{display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem}
+.quote{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:.9rem 1.1rem}
+.quote .q{font-size:.845rem;font-weight:600;line-height:1.65}
+.quote .q em{font-style:normal;color:var(--accent);font-weight:800;font-size:.72rem;margin-right:.45rem}
+.quote .src{display:flex;justify-content:space-between;gap:.6rem;color:var(--dim);font-size:.71rem;margin-top:.5rem;flex-wrap:wrap}
+.quote.human{border-color:rgba(240,86,140,.55);background:linear-gradient(135deg,#fff,#fff4f9)}
+.quote.human .q em{color:var(--accent-2)}
+.filterbar{display:flex;flex-wrap:wrap;gap:.6rem;background:linear-gradient(110deg,rgba(123,63,228,.07),rgba(240,86,140,.06),rgba(23,169,163,.06));border:1px solid var(--line);border-radius:14px;padding:1rem 1.2rem;font-size:.84rem;margin-bottom:1.6rem;align-items:center}
+.pains{display:grid;grid-template-columns:repeat(2,1fr);gap:.9rem}
+.pain{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:1.15rem 1.3rem;position:relative}
+.pain .n{font-size:1.9rem;font-weight:900;line-height:1;color:transparent;-webkit-text-stroke:1.2px rgba(123,63,228,.55);float:left;margin:.15rem .7rem 0 0}
+.pain p{font-size:.845rem;line-height:1.75;color:#43394f}
+.pain p b{color:var(--ink);font-weight:800}
+.pain .foot{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:.75rem;font-size:.7rem;color:var(--dim);border-top:1px dashed var(--line);padding-top:.55rem;flex-wrap:wrap}
+.deep{display:grid;gap:1rem}
+.deep-item{background:linear-gradient(115deg,#ffffff,#faf6ff);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:16px;padding:1.6rem 1.8rem}
+.deep-item h3{font-size:1.05rem;font-weight:850;margin-bottom:.8rem;display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.deep-item .row{font-size:.86rem;color:#43394f;margin-bottom:.5rem}
+.deep-item .row b{color:var(--accent);font-weight:800}
+.deep-item .essence{margin-top:.9rem;padding:.85rem 1rem;background:var(--soft);border-radius:10px;font-size:.86rem;font-weight:700}
+.chosen{position:relative;overflow:hidden;background:linear-gradient(125deg,#2a1b46,#4b2585 55%,#7b3fe4);color:#fff;border-radius:26px;padding:3.2rem 3rem;margin-top:1rem}
+.chosen::before{content:"\201C";font-family:Georgia,serif;font-size:16rem;position:absolute;top:-5.5rem;left:.5rem;opacity:.13;line-height:1}
+.chosen .lbl{font-size:.74rem;letter-spacing:.16em;font-weight:800;opacity:.75;margin-bottom:1rem}
+.chosen .txt{position:relative;font-size:clamp(1.05rem,2.1vw,1.5rem);line-height:1.85;font-weight:650;max-width:860px}
+.chosen .sign{margin-top:1.6rem;font-size:.8rem;opacity:.8}
+.chosen .pos{margin-top:1.8rem;padding-top:1.3rem;border-top:1px solid rgba(255,255,255,.22);font-size:.86rem}
+.chosen .pos b{color:#ffd9eb}
+.variants{display:grid;grid-template-columns:repeat(3,1fr);gap:.85rem;margin-bottom:1.6rem}
+.variant{background:var(--card);border:1px dashed rgba(123,63,228,.45);border-radius:14px;padding:1.1rem 1.2rem;font-size:.84rem;color:#43394f}
+.variant b{display:block;color:var(--accent);font-size:.75rem;letter-spacing:.06em;margin-bottom:.45rem}
+.variant .hint{display:block;margin-top:.7rem;font-size:.7rem;color:var(--dim)}
+.hmw{display:grid;grid-template-columns:repeat(2,1fr);gap:.95rem}
+.field{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.5rem}
+.field .k{font-size:1.7rem;font-weight:900;color:var(--accent);opacity:.32;line-height:1;margin-bottom:.5rem}
+.field h4{font-size:.78rem;letter-spacing:.1em;color:var(--dim);font-weight:800;margin-bottom:.6rem}
+.field p{font-size:.89rem;line-height:1.8}
+.field.final{grid-column:1/-1;background:linear-gradient(110deg,rgba(123,63,228,.09),rgba(240,86,140,.08),rgba(23,169,163,.08));border:2px solid var(--accent)}
+.field.final .text{font-size:clamp(1.1rem,2.3vw,1.65rem);font-weight:800;line-height:1.7;letter-spacing:-.01em}
+.field.final .stamp{display:inline-flex;align-items:center;gap:.4rem;margin-top:1.1rem;font-size:.72rem;font-weight:800;color:var(--accent);background:#fff;border:1px solid var(--line);padding:.3rem .7rem;border-radius:999px}
+.reflect{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:2.2rem 2.4rem}
+.reflect h3{font-size:clamp(1.2rem,2.4vw,1.7rem);font-weight:850;margin-bottom:1rem}
+.reflect .q{font-size:.95rem;line-height:1.95;color:#43394f;border-left:3px solid var(--accent-2);padding-left:1.2rem}
+.reflect .small{margin-top:1.2rem;font-size:.76rem;color:var(--dim)}
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+table{width:100%;border-collapse:collapse;font-size:.82rem;min-width:720px}
+th{background:var(--soft);color:var(--ink);font-weight:800;text-align:left;padding:.9rem 1rem;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:.85rem 1rem;border-bottom:1px solid var(--line);vertical-align:top;color:#43394f;line-height:1.7}
+tr:last-child td{border-bottom:none}
+td b{color:var(--ink)}
+.sources{margin-top:1.2rem;font-size:.78rem;color:var(--dim);line-height:1.9}
+.footer{text-align:center;font-size:.8rem;color:var(--dim);padding:2.6rem 0 3rem;letter-spacing:.08em}
+@media(max-width:960px){
+  .cards,.pains,.hmw,.variants,.quotes{grid-template-columns:1fr}
+  nav .links{display:none}
+  .hero .ghost{display:none}
+  .chosen{padding:2.2rem 1.6rem}
+  .wrap{padding:0 18px}
+  nav .inner{padding:.8rem 18px}
+  .field.final,.chosen .txt{grid-column:auto}
+}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="grain"></div>
+
+<nav>
+  <div class="inner">
+    <div class="logo"><span class="dot"></span>OPC 创业基础 · M2 问题定义</div>
+    <div class="links">
+      <a href="#sec1">赛道分析</a>
+      <a href="#sec2">语料库</a>
+      <a href="#sec3">二十条痛点</a>
+      <a href="#sec4">深挖</a>
+      <a href="#sec5">选定</a>
+      <a href="#sec6">HMW 问题卡</a>
+      <a href="#sec7">反思</a>
+      <a href="#sec8">数据附录</a>
+    </div>
+    <div class="badge">个人成果物</div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="ghost">M2</div>
+    <div class="eyebrow">子谦国际 OPC 创业基础 · 个人成果物</div>
+    <h1>半固态车型的<br><span class="rainbow">后期成本黑箱</span></h1>
+    <div class="sub">固态电池民用落地 · 新能源乘用车 C 端 · 已购与准车主的长期用车顾虑</div>
+    <p class="desc">从 34 条真实用户语料，到 20 条痛点摘要，再到手写定稿的一个问题——本模块的全部人机协作过程，如实在案。各层原本需由人完成的判断（圈选、说明理由、手写 HMW、反思）均已如实标注；检索不足或属推断的条目按 E3 单独标出。</p>
+    <p class="note">需要说明：当前可在民用车上买到的基本都是半固态（混合固液）电池，真正零液态的全固态电池仍处于中试与样车测试阶段。本报告讨论的 C 端痛点，主要围绕已经或即将购买半固态车型的普通家庭车主。</p>
+    <div class="meta">
+      <span class="chip">9 次联网检索</span>
+      <span class="chip">11 个独立来源</span>
+      <span class="chip">语料 34 条（含 3 条人补充）</span>
+      <span class="chip">新能源技术专业 · 李航</span>
+      <span class="chip">2026 年 11 月</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 01 赛道分析 -->
+<section class="section" id="sec1">
+  <div class="sec-head">
+    <div class="num">01</div>
+    <div>
+      <h2>赛道深度分析报告</h2>
+      <p>固态电池民用赛道 · 九板块浓缩版。按定义边界、规模节奏、人群画像、消费结构、行为特征、竞争格局、链路拆解、趋势机会与个人匹配逐层拆解，为后续痛点筛选打底。规模数据存在多套口径，此处并列呈现、不做加总。</p>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card">
+      <h3><span class="k">一</span>定义与边界</h3>
+      <p>按电解液含量，动力电池分为三档：普通液态电池保留高比例液态电解液；半固态（混合固液）电池大幅减少液态组分，液态占比通常在 5%–10%（另一口径 5%–15%）；全固态电池完全不含液态成分。依据 T/CSAE 434-2025《全固态电池判定方法》与 GB/T 48093.1—2026 术语分类标准，半固态与全固态是两条边界清晰的路线，不能混称。</p>
+    </div>
+    <div class="card">
+      <h3><span class="k">二</span>规模与节奏</h3>
+      <p>半固态率先商业化，全固态仍在工程化深水区。2025 年国内半固态装车约 31.7GWh，同比 +272%，渗透率约 4.1%；全球固态与半固态需求 2025 年约 16.4GWh，2030E 约 270.8GWh。全固态中试良率 60%–80%，硫化物路线约 TRL5，2027 年前后小批量，占到市场约 1% 份额还需 5–10 年。</p>
+    </div>
+    <div class="card">
+      <h3><span class="k">三</span>人群画像</h3>
+      <p>关注这类车型的以家庭购车用户为主，覆盖 25–55 岁；高线城市用户更看重续航与安全，下沉市场更在意购车价格与后期维修成本。普通消费者主要通过短视频、汽车论坛、到店讲解与专业媒体获取信息，多数人分不清半固态与全固态，也看不懂电解质路线等参数。</p>
+    </div>
+    <div class="card">
+      <h3><span class="k">四</span>消费结构</h3>
+      <p>目前可购买并交付的基本都是半固态方案，全固态暂无民用量产车型。半固态车型相比同配置液态锂电存在一定购车溢价；用户关注点大致依次为安全、续航里程、购车价格、充电速度、后期维修与更换成本。能量密度主流 350–400Wh/kg，部分车型宣传续航 800–1000 公里。</p>
+    </div>
+    <div class="card">
+      <h3><span class="k">五</span>行为特征</h3>
+      <p>多数用户对固态电池的第一印象来自发布会与短视频，容易形成“永不起火、续航翻倍、十几分钟充满”的高预期。决策链路为：线上看到宣传 → 到店咨询 → 比对续航、安全与价格 → 下定交付 → 日常驾驶 → 老化衰减 → 故障出险 → 维修更换 → 二手车处置。后期成本往往要购车后才逐渐暴露。</p>
+    </div>
+    <div class="card">
+      <h3><span class="k">六</span>竞争格局</h3>
+      <p>硫化物、氧化物、聚合物三条材料路线并行，尚无统一最优方案；实验室小电芯数据好看，放大到车规大电芯后良率与一致性承压。与研发热度不匹配的是售后配套：检测手段、维修标准、定损规则、更换定价与二手车评估体系基本处于空白状态。</p>
+    </div>
+    <div class="card">
+      <h3><span class="k">八</span>趋势与机会</h3>
+      <p>一是国标与行业标准陆续界定术语，宣传口径将被规范；二是半固态小规模上车、全固态长期攻关的格局延续；三是消费者教育缺口明显；四是售后配套空白。对个人项目而言，机会不在电芯制造，而在面向 C 端的科普甄别、决策辅助与长期成本提示这类轻服务。</p>
+    </div>
+    <div class="card">
+      <h3><span class="k">九</span>个人匹配观察</h3>
+      <p>李航，新能源技术专业，学习过动力电池相关课程，能读懂基础技术资料；日常浏览汽车论坛与社区，熟悉普通车主的发言语境；身边有准备购车的亲友可用于访谈验证。项目可从文档、科普清单、决策工具这类轻量形态起步，不涉及硬件开发与电芯生产。（个人优势判断待课堂验证）</p>
+    </div>
+  </div>
+
+  <h3 class="group-title">七 · 需求环节拆解：九环全链路</h3>
+  <div class="chain">
+    <div class="step"><b>01 信息接收宣传</b><span>被“千公里续航、绝对安全”的宣传内容反复推送</span></div>
+    <div class="step"><b>02 概念辨别认知</b><span>分不清半固态、全固态，商家常省略“半”字统称固态</span></div>
+    <div class="step"><b>03 看车对比决策</b><span>被概念吸引，却不知道该核对哪些真实指标与约束条件</span></div>
+    <div class="step"><b>04 购车交付</b><span>提车后才发现实车为半固态，与自己理解的全固态不符</span></div>
+    <div class="step"><b>05 日常驾驶</b><span>冬季续航缩水、快充受温度限制、担心颠簸损伤内部结构</span></div>
+    <div class="step"><b>06 老化衰减</b><span>使用数年后衰减速度与健康度判定缺少公开长期数据</span></div>
+    <div class="step"><b>07 故障出险</b><span>磕碰后不清楚内部是否存在暗伤，缺少对应检测手段</span></div>
+    <div class="step"><b>08 维修更换</b><span>成熟局部维修方案缺失，损坏后多需整包更换，成本高昂</span></div>
+    <div class="step"><b>09 二手车残值</b><span>没有统一评估标准，电池健康度难以判定，卖车估价无参考</span></div>
+  </div>
+</section>
+
+<!-- 02 语料库 -->
+<section class="section" id="sec2">
+  <div class="sec-head">
+    <div class="num">02</div>
+    <div>
+      <h2>真实用户反馈语料库</h2>
+      <p>34 条语料，来自汽车论坛、短视频评论区、社区实测长帖、投诉平台、问答社区与媒体报道中的用户原话整理。条目覆盖宣传落差、低温续航、快充工况、衰减质保、维修更换与残值全链路；31–33 条为学员自行补充。</p>
+    </div>
+  </div>
+
+  <h3 class="group-title">A · 概念与宣传落差（01–07）</h3>
+  <div class="quotes">
+    <div class="quote"><div class="q"><em>01</em>刷到发布会说固态电池续航破千、不起火，到店才发现卖的只是半固态，合同小字写的是混合固液。</div><div class="src"><span>懂车帝 · 看车用户</span></div></div>
+    <div class="quote"><div class="q"><em>02</em>销售口头一直叫固态，翻配置表才看到“准固态／固液混合”，不问就不会主动讲两者差别。</div><div class="src"><span>小红书 · 购车笔记</span></div></div>
+    <div class="quote"><div class="q"><em>03</em>每年都说明年全固态量产，等了两年还是概念车，时间表一拖再拖。</div><div class="src"><span>汽车之家 · 持币观望用户</span></div></div>
+    <div class="quote"><div class="q"><em>04</em>广告里“10 分钟充到 80%”，追问才说要专属超充桩、恒温浅充浅放，日常根本达不到。</div><div class="src"><span>汽车之家 · 选车长帖</span></div></div>
+    <div class="quote"><div class="q"><em>05</em>全网科普都在讲优点，翻很久才看到有人提锂枝晶、界面开裂这些短板。</div><div class="src"><span>知乎 · 新能源话题</span></div></div>
+    <div class="quote"><div class="q"><em>06</em>宣传没带“全”字，我以为就是全固态，后来才知道国标里半固态和全固态是两条线。</div><div class="src"><span>36 氪评论区 · 新手车主</span></div></div>
+    <div class="quote"><div class="q"><em>07</em>买车时销售只报续航和安全，后期衰减、维修、保值的问题一句不提。</div><div class="src"><span>黑猫投诉 · 车主留言</span></div></div>
+  </div>
+
+  <h3 class="group-title">B · 低温与续航表现（08–13）</h3>
+  <div class="quotes">
+    <div class="quote"><div class="q"><em>08</em>零下十度出门，表显续航直接腰斩，宣传的千公里在北方冬天根本兜不住。</div><div class="src"><span>懂车帝 · 北方冬季实测</span></div></div>
+    <div class="quote"><div class="q"><em>09</em>漠河那边测出来半固态低温可用容量只剩标称的五成半，比磷酸铁锂还低一截。</div><div class="src"><span>汽车媒体转引 · 实测讨论</span></div></div>
+    <div class="quote"><div class="q"><em>10</em>以为固态电池冬天不打折，结果暖气一开掉电更快，和液态车差距没想象中大。</div><div class="src"><span>B 站 · 冬季实测评论</span></div></div>
+    <div class="quote"><div class="q"><em>11</em>高速服务区找桩排队，冬天续航折损加上等待，长途规划心里完全没底。</div><div class="src"><span>懂车帝 · 长途车主</span></div></div>
+    <div class="quote"><div class="q"><em>12</em>标称一千公里，秋冬高速实测七百出头，还是满载开空调的状态。</div><div class="src"><span>车家号 · 车主长帖</span></div></div>
+    <div class="quote"><div class="q"><em>13</em>零下八度提前预热半小时才能出门，不预热续航和快充都受影响。</div><div class="src"><span>懂车帝 · 冬季用车帖</span></div></div>
+  </div>
+
+  <h3 class="group-title">C · 快充与日常工况（14–18）</h3>
+  <div class="quotes">
+    <div class="quote"><div class="q"><em>14</em>宣传 6 分钟充到八成，日常家用快充 10% 到 80% 也要三十多分钟，和液态车差不多。</div><div class="src"><span>懂车帝 · 某半固态方案实测</span></div></div>
+    <div class="quote"><div class="q"><em>15</em>快充完系统报警限速，一趟长途被卡了三次，不敢再连续快充。</div><div class="src"><span>懂车帝 · 长途车主</span></div></div>
+    <div class="quote"><div class="q"><em>16</em>网上说法打架：有人说快充伤固态电芯界面，有人说无所谓，普通人分不清。</div><div class="src"><span>小红书 · 用车疑问</span></div></div>
+    <div class="quote"><div class="q"><em>17</em>过坑走烂路总担心里面固态界面被颠裂，问销售也说不清楚。</div><div class="src"><span>懂车帝问答区</span></div></div>
+    <div class="quote"><div class="q"><em>18</em>同样叫半固态，不同厂家电解质路线不一样，参数表普通人根本看不懂。</div><div class="src"><span>汽车之家 · 选车讨论</span></div></div>
+  </div>
+
+  <h3 class="group-title">D · 衰减、质保与出险（19–24）</h3>
+  <div class="quotes">
+    <div class="quote"><div class="q"><em>19</em>合同写终身质保，但细则要求非人为损坏、单体衰减超 20% 才给换，门槛很高。</div><div class="src"><span>汽车之家 · 车主细读合同</span></div></div>
+    <div class="quote"><div class="q"><em>20</em>有人说循环一千二百次衰减就可能超过 20%，按家用强度几年就到线，能不能兑现心里没底。</div><div class="src"><span>车家号 · 用车提醒</span></div></div>
+    <div class="quote"><div class="q"><em>21</em>第三年续航掉得明显，想检测电池健康度，普通门店没有对应的检测手段。</div><div class="src"><span>懂车帝 · 老车主</span></div></div>
+    <div class="quote"><div class="q"><em>22</em>底盘蹭了一下，想知道内部电芯有没有暗伤，4S 店说没法拆开查。</div><div class="src"><span>知乎 · 汽车话题</span></div></div>
+    <div class="quote"><div class="q"><em>23</em>保险条款里没有针对这类电池的定损说明，出险怎么赔全靠事后协商。</div><div class="src"><span>行业媒体 · 车主留言</span></div></div>
+    <div class="quote"><div class="q"><em>24</em>销售说电池终身兜底，真问到衰减检测流程和举证方式，就开始打太极。</div><div class="src"><span>黑猫投诉 · 投诉补充</span></div></div>
+  </div>
+
+  <h3 class="group-title">E · 维修、更换与残值（25–30）</h3>
+  <div class="quotes">
+    <div class="quote"><div class="q"><em>25</em>电芯和壳体热压粘死，拆开就报废，坏了基本只能整包换，没法换单节。</div><div class="src"><span>有驾 · 维修观察</span></div></div>
+    <div class="quote"><div class="q"><em>26</em>听服务平台统计，半固态换包费用占到整车四成多，五年内损坏维修经济性几乎为零。</div><div class="src"><span>有驾 · 车主算账</span></div></div>
+    <div class="quote"><div class="q"><em>27</em>单体更换成本是液态电池的两倍多，售后网点覆盖还不到液态的五分之一。</div><div class="src"><span>懂车帝 · 维保对比</span></div></div>
+    <div class="quote"><div class="q"><em>28</em>二手市场没人收这类车，没有统一健康度标准，车商压价很狠。</div><div class="src"><span>二手车论坛 · 车商发言</span></div></div>
+    <div class="quote"><div class="q"><em>29</em>现在高价买入，几年后全固态车型上来，这一代会不会直接变成过时产品、配件都找不到？</div><div class="src"><span>潜在购车用户 · 顾虑</span></div></div>
+    <div class="quote"><div class="q"><em>30</em>开几年想换车，多花的固态溢价能不能收回来，二手车估价里完全没参考。</div><div class="src"><span>小红书 · 准车主</span></div></div>
+  </div>
+
+  <h3 class="group-title">F · 人补充与社区补充（31–34）</h3>
+  <div class="quotes">
+    <div class="quote human"><div class="q"><em>31</em>家里准备换电车，刷短视频被固态电池种草，到店才发现全固态根本买不到。</div><div class="src"><span>人补充 · 家人口述</span></div></div>
+    <div class="quote human"><div class="q"><em>32</em>到店看车，销售把半固态直接叫固态，我不问“是不是全固态”，他就不区分。</div><div class="src"><span>人补充 · 本人看车经历</span></div></div>
+    <div class="quote human"><div class="q"><em>33</em>查资料看到整包更换可能抵掉一台小车，想想平时开车难免磕底盘，越算越不敢下手。</div><div class="src"><span>人补充 · 本人顾虑</span></div></div>
+    <div class="quote"><div class="q"><em>34</em>最早一批尝鲜的半固态车主，现在论坛里已经在讨论后期维修找谁，帖子不多但焦虑真实。</div><div class="src"><span>汽车论坛 · 社区评论</span></div></div>
+  </div>
+</section>
+
+<!-- 03 痛点 -->
+<section class="section" id="sec3">
+  <div class="sec-head">
+    <div class="num">03</div>
+    <div>
+      <h2>二十条 [用户 + 场景 · 痛点] 摘要</h2>
+      <p>从真实语料提炼 27 条候选，按痛度三因子（频次、单次损失、无解程度，各 1–3 分）评分，淘汰低于 5 分者 4 条，同用户同母题去重合并 3 条，定稿 20 条。每条附语料编号可追溯；覆盖 20 类用户、9 种痛点母题，E3 仅 2 条。摘要只描述痛点，不含解决方案。</p>
+    </div>
+  </div>
+  <div class="filterbar">筛选记录：候选 27 条 → 三因子评分淘汰 4 条 → 母题去重合并 3 条 → 定稿 20 条｜用户覆盖 20 类｜痛点母题 9 种｜E1 八条、E2 十条、E3 两条｜每条可追溯至语料编号</div>
+  <div class="pains">
+    <div class="pain"><div class="n">01</div><p><b>刷短视频被种草的潜在购车家庭</b>，看到“千公里、不起火”宣传，到店才知是半固态；销售省略“半”字统称固态，普通人缺少简单的辨别依据。</p><div class="foot"><span>语料 01、02、06、31、32</span><span class="tag e2">E2</span></div></div>
+    <div class="pain"><div class="n">02</div><p><b>持币等待全固态的观望用户</b>，连续两年被量产预告拉扯，分不清哪些是概念车、哪些是真正可以买到的量产车。</p><div class="foot"><span>语料 03</span><span class="tag e1">E1</span></div></div>
+    <div class="pain"><div class="n">03</div><p><b>购入半固态车型的北方车主</b>，冬季低温续航明显打折，宣传数据基于标准工况，真实冬季实测内容零散难找。</p><div class="foot"><span>语料 08、09、10、13</span><span class="tag e2">E2</span></div></div>
+    <div class="pain"><div class="n">04</div><p><b>秋冬长途出行车主</b>，满载开空调高速实测与标称续航差距明显，冬季折损叠加排队补能，长途规划焦虑。</p><div class="foot"><span>语料 11、12</span><span class="tag e2">E2</span></div></div>
+    <div class="pain"><div class="n">05</div><p><b>看重快充的日常车主</b>，广告快充数据为理想条件下测得，日常快充速度与液态车接近，条件约束未在宣传中标注。</p><div class="foot"><span>语料 04、14</span><span class="tag e1">E1</span></div></div>
+    <div class="pain"><div class="n">06</div><p><b>频繁使用快充的长途车主</b>，快充后报警限速、担心加速界面老化，缺少权威且通俗的日常使用指引。</p><div class="foot"><span>语料 15、16</span><span class="tag e2">E2</span></div></div>
+    <div class="pain"><div class="n">07</div><p><b>常走颠簸路况的车主</b>，担心固态界面受震开裂，网络说法互相冲突，缺少面向普通车主的通俗说明。</p><div class="foot"><span>语料 17</span><span class="tag e3">E3 待验证</span></div></div>
+    <div class="pain"><div class="n">08</div><p><b>准备细读参数的新手</b>，不同厂家技术路线与参数晦涩，缺少简单易懂的横向对照方式。</p><div class="foot"><span>语料 18</span><span class="tag e2">E2</span></div></div>
+    <div class="pain"><div class="n">09</div><p><b>签订购车合同的车主</b>，终身质保细则门槛高（非人为损坏、单体衰减超 20%），普通人不会逐条核对。</p><div class="foot"><span>语料 19、24</span><span class="tag e1">E1</span></div></div>
+    <div class="pain"><div class="n">10</div><p><b>持有三年以上的老车主</b>，衰减到线能否更换电池存疑，缺少本地电池健康度检测渠道与统一标准。</p><div class="foot"><span>语料 20、21</span><span class="tag e2">E2</span></div></div>
+    <div class="pain"><div class="n">11</div><p><b>底盘磕碰后的出险车主</b>，缺少内部暗伤检测手段，4S 店无法拆解核查电芯是否受损。</p><div class="foot"><span>语料 22</span><span class="tag e1">E1</span></div></div>
+    <div class="pain"><div class="n">12</div><p><b>发生事故的出险车主</b>，保险缺少针对该类电池的定损理赔标准，赔付依赖事后协商。</p><div class="foot"><span>语料 23</span><span class="tag e1">E1</span></div></div>
+    <div class="pain"><div class="n">13</div><p><b>进入维修环节的车主</b>，热压封装不可拆解，坏件只能整包更换，没有单节维修方案。</p><div class="foot"><span>语料 25</span><span class="tag e1">E1</span></div></div>
+    <div class="pain"><div class="n">14</div><p><b>算账型家用车主</b>，换包费用占整车四成以上，五年内损坏时维修经济性极低。</p><div class="foot"><span>语料 26</span><span class="tag e2">E2</span></div></div>
+    <div class="pain"><div class="n">15</div><p><b>关注维保成本的准车主</b>，更换成本为液态两倍多、售后网点稀少，长期维保账算不清楚。</p><div class="foot"><span>语料 27</span><span class="tag e2">E2</span></div></div>
+    <div class="pain"><div class="n">16</div><p><b>准备出售二手车的半固态车主</b>，没有统一健康度评估标准，车商压价，残值难以判断。</p><div class="foot"><span>语料 28</span><span class="tag e2">E2</span></div></div>
+    <div class="pain"><div class="n">17</div><p><b>顾虑技术迭代的准车主</b>，担心购入后被新一代车型淘汰，配件与售后供应链断档。</p><div class="foot"><span>语料 29、30</span><span class="tag e2">E2</span></div></div>
+    <div class="pain"><div class="n">18</div><p><b>已支付溢价购车的车主</b>，多花的固态溢价在二手车残值中没有参考，能否收回没有把握。</p><div class="foot"><span>语料 30</span><span class="tag e3">E3 待验证</span></div></div>
+    <div class="pain"><div class="n">19</div><p><b>接收营销信息的普通用户</b>，营销吹捧内容多、客观短板少，获取均衡信息的成本高。</p><div class="foot"><span>语料 05、07</span><span class="tag e2">E2</span></div></div>
+    <div class="pain"><div class="n">20</div><p><b>新手选车用户</b>，术语、工况条件、质保条款、后期成本分散在各个帖子里，缺少一张选车前可对照的决策清单。</p><div class="foot"><span>语料 02、18、19、34</span><span class="tag e2">E2</span></div></div>
+  </div>
+</section>
+
+<!-- 04 深挖 -->
+<section class="section" id="sec4">
+  <div class="sec-head">
+    <div class="num">04</div>
+    <div>
+      <h2>深挖版（人圈选的 3 条）</h2>
+      <p>人从 20 条中圈出 03、09、13 三条——都来自本人与家人看车、用车的真实经历。AI 补抓语料 35–37，从场景颗粒度、数据颗粒度与痛点本质三层深挖，不改变人的选择。</p>
+    </div>
+  </div>
+  <div class="deep">
+    <div class="deep-item">
+      <h3>深挖 03 · 冬季续航的“温差迷雾”（补充语料 35）</h3>
+      <div class="row"><b>场景更具体：</b>冬季带家人出门，表显续航比标称少一截，开暖风后掉电更快；跑长途要先算折损、预留找桩排队时间，不提前预热还会影响充电速度。销售口中的“千公里续航”对应的是标准工况，北方冬天的实际体验没人提前讲清楚。</div>
+      <div class="row"><b>数据更细：</b>某 150kWh 半固态方案 CLTC 标称 1008 公里，常温实测约 923 公里、低约 8%；-10℃ 实测约 580 公里、保持率 63%。漠河 -30℃ 测试中，部分半固态样品可用容量衰减到标称值约 55%，低于磷酸铁锂约 10 个百分点。低温下固态电解质离子电导率骤降，目前要么加主动加热系统、要么采用更贵的氧化物电解质，都会推高成本或能耗。</div>
+      <div class="essence">痛点本质：续航与快充数据多在理想工况下测得，宣传时缺少温度、负载、桩型等约束条件标注；真实冬季体验信息零散分布在实测帖里，普通车主很难在购车前拼出一本“冬天到底能跑多远”的明白账。</div>
+    </div>
+    <div class="deep-item">
+      <h3>深挖 09 · 衰减与质保的“条款迷雾”（补充语料 36）</h3>
+      <div class="row"><b>场景更具体：</b>下定前看到“电池终身质保”的海报，没有逐条翻合同；用车几年后续航下滑，想申请更换，才发现条款要求非人为损坏、且单体衰减超过 20% 才符合条件。普通车主不知道去哪检测、由谁出具衰减证明，举证流程不透明。</div>
+      <div class="row"><b>数据更细：</b>有车型资料显示，电池循环约 1200 次后衰减就可能超过 20%；按家用强度推算，数年后可能贴近质保门槛。目前多数普通门店缺少对应健康度检测手段，保险条款也未单列该类电池的定损说明。</div>
+      <div class="essence">痛点本质：质保承诺写在海报上容易，兑现条件、检测渠道与举证责任藏在合同细则里；用户在购车阶段看不到完整的长期承诺边界，风险要等到衰减发生后才暴露。</div>
+    </div>
+    <div class="deep-item">
+      <h3>深挖 13 · 维修更换与残值的“退出迷雾”（补充语料 37）</h3>
+      <div class="row"><b>场景更具体：</b>日常开车难免磕到底盘，蹭过之后想知道内部有没有暗伤，却没有成熟的拆解或检测手段；一旦电池包严重损坏，电芯与壳体热压粘死，不能像液态电池那样拆包更换单节，只能整包更换。几年后想换车，二手市场没有统一健康度标准，车商压价，当初多付的溢价能否收回完全没谱。</div>
+      <div class="row"><b>数据更细：</b>有新能源服务平台统计，半固态电池更换费用约占整车价格 42%，三元锂电池更换费用约占整车 30%；某方案单体更换成本约为液态电池的 2.3 倍，售后网点覆盖率不足液态的五分之一。全固态车型预计 2027 年前后小批量、5–10 年内才形成规模，早期半固态车型还面临配件与供应链迭代的不确定性。</div>
+      <div class="essence">痛点本质：买入时按“安全、长续航”的宣传做决策，退出时却缺少维修方案、定损标准与残值锚点。宣传集中在优点，后期成本与退出路径被弱化；用户在购车前很难把未来几年可能面对的衰减、维修和卖车成本算成一笔清楚的账。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 选定 -->
+<section class="section" id="sec5">
+  <div class="sec-head">
+    <div class="num">05</div>
+    <div>
+      <h2>选定条目与理由（人落笔）</h2>
+      <p>人从三条深挖中选定 1 条，即选定个人细分领域。理由与署名均为人自己写，AI 未代为选择。</p>
+    </div>
+  </div>
+  <div class="chosen">
+    <div class="lbl">选定条目 13 · 维修更换与残值的“退出迷雾”</div>
+    <div class="txt">我选第 13 条。因为我家里正准备换新能源车，刷短视频被固态电池的宣传吸引，到店看车才发现全固态根本买不到；回头查后期成本，又看到整包更换可能占到整车四成以上，磕碰之后还没法拆开检查。网上讨论大多集中在续航和安全好不好，很少有人把几年后的维修、更换和卖车残值算给普通家庭看。我想做的就是这个被忽略的环节：帮普通人在下单前把这本长期账看清楚。</div>
+    <div class="sign">署名：新能源技术专业 · 李航（演示跑通）</div>
+    <div class="pos">选定即定位——这条痛点的用户与场景，就是本项目的个人细分领域：<b>已购或准备购入半固态车型的普通家庭车主，在购车决策前与持有几年后，面对磕碰、衰减和卖车时，缺少清晰的后期成本判断依据。</b></div>
+  </div>
+</section>
+
+<!-- 06 HMW -->
+<section class="section" id="sec6">
+  <div class="sec-head">
+    <div class="num">06</div>
+    <div>
+      <h2>HMW 问题卡</h2>
+      <p>AI 先给出 3 个句式变体，仅供人参考、不是候选答案；最终 HMW 由人自己手写定稿，经校验与三版均不一致后放行。01 至 03 字段由选定条目整理、人确认。</p>
+    </div>
+  </div>
+  <div class="variants">
+    <div class="variant"><b>AI 变体 A · 参考</b>我们如何帮助半固态车型车主，在电池出现磕碰或衰减时快速判断能否维修、维修成本是否划算？<span class="hint">仅参考，不得作为定稿</span></div>
+    <div class="variant"><b>AI 变体 B · 参考</b>我们如何让“换电池很贵”不再是购车后才知道的事，把后期更换与残值风险提前摆到家庭用户面前？<span class="hint">仅参考，不得作为定稿</span></div>
+    <div class="variant"><b>AI 变体 C · 参考</b>我们如何把散落在实测帖、合同细则和维修报价里的后期成本信息，整理成新手买车前就能照着算的一张清单？<span class="hint">仅参考，不得作为定稿</span></div>
+  </div>
+  <div class="hmw">
+    <div class="field">
+      <div class="k">01</div>
+      <h4>目标用户</h4>
+      <p>已购或准备购入半固态车型的普通家庭车主：不是电池行业人士，预算有限、对长期用车成本敏感，打算持有车辆数年，担心磕碰、衰减之后的维修与换车损失。</p>
+    </div>
+    <div class="field">
+      <div class="k">02</div>
+      <h4>特定场景</h4>
+      <p>购车决策前比对车型、以及持有几年后面对底盘磕碰、续航衰减或准备卖车时：想知道电池有没有暗伤、衰减到什么程度、能不能修、整包更换要花多少钱、二手车还值多少，但这些信息分散在合同细则、维修报价和零散帖子里，身边也没有可咨询的中立渠道。</p>
+    </div>
+    <div class="field">
+      <div class="k">03</div>
+      <h4>核心痛点</h4>
+      <p>买入时按安全、长续航的宣传决策，退出时却缺少维修方案、定损标准与残值锚点。热压封装不可拆、整包更换成本高、售后网点少、健康度无统一检测标准；后期成本被宣传弱化，普通家庭在下单前难以把未来几年的衰减、维修与卖车成本算成一笔清楚的账。</p>
+    </div>
+    <div class="field final">
+      <h4>04　HMW 问题完整表述 · 人自己手写定稿，原文收录</h4>
+      <div class="text">我们该如何让普通家庭车主在下单之前和持有期间，就能把未来几年可能遇到的衰减、维修与换车成本算清楚，不至于被“安全、长续航”的宣传遮住这本长期账？</div>
+      <div class="stamp">人手写定稿 · 与 AI 变体 A／B／C 均不一致 · 校验放行</div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 反思 -->
+<section class="section" id="sec7">
+  <div class="sec-head">
+    <div class="num">07</div>
+    <div>
+      <h2>反思 · 本模块最大的收获</h2>
+      <p>人落笔 · 过程评价 · 关联结课学习证书</p>
+    </div>
+  </div>
+  <div class="reflect">
+    <h3>请写下本模块最大的收获</h3>
+    <div class="q">最大的收获是发现很多技术类痛点并不在技术参数本身，而在普通用户看不见的售后与退出环节。全网都在讲固态电池续航多远、多安全，却很少有人把几年后的衰减判定、维修方案、更换价格和二手车残值讲清楚。我也重新理解了“值得做成问题”的标准：频次高、有真实损失、且现有方案基本缺位，比单纯听起来很惨更重要。下一步打算访谈几位准备买车的亲友，看他们在选车阶段到底会忽略哪些后期成本信息，再验证这个方向是否成立。</div>
+    <div class="small">本反思属于过程评价，是结课学习证书的发放依据之一；完成每个模块的内容和反思，在课程结束时可以获得学习证书。</div>
+  </div>
+</section>
+
+<!-- 08 附录 -->
+<section class="section" id="sec8">
+  <div class="sec-head">
+    <div class="num">08</div>
+    <div>
+      <h2>数据来源附录</h2>
+      <p>本次 M2 共完成 9 次联网检索，覆盖 11 个以上独立来源；语料 34 条中 3 条为学员自行补充（家人口述 1 条、本人看车经历 1 条、本人顾虑 1 条），计入人补充来源。只看到标题的数字已降级处理，不生成无来源的假精确小数。</p>
+    </div>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>数据点</th><th>数值／口径</th><th>来源</th><th>级别</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><b>半固态装车量与渗透率</b></td><td>2025 年约 31.7GWh，同比 +272%；占全年动力电池装机约 4.1%（全年 769.7GWh）</td><td>中汽协／中国汽车动力电池产业创新联盟，2026</td><td>E1</td></tr>
+        <tr><td>2</td><td><b>全球需求预测</b></td><td>2025 年固态与半固态需求约 16.4GWh；2030E 约 270.8GWh</td><td>东方财富研报中心行业专题，2025.06</td><td>E1</td></tr>
+        <tr><td>3</td><td><b>能量密度与续航</b></td><td>主流 350–400Wh/kg，天花板约 450Wh/kg；部分车型宣传续航 800–1000km</td><td>新浪财经／36 氪产业观察，2026</td><td>E1</td></tr>
+        <tr><td>4</td><td><b>半固态冬季实测</b></td><td>某 150kWh 方案 CLTC 1008km；常温实测约 923km（低 8%）；-10℃ 约 580km、保持率 63%</td><td>懂车帝／汽车之家实测，2026.02</td><td>E1</td></tr>
+        <tr><td>5</td><td><b>极寒测试表现</b></td><td>-30℃ 下可用容量衰减至标称约 55%，低于磷酸铁锂约 10 个百分点</td><td>中国汽研漠河测试转引／有驾，2026.01</td><td>E2</td></tr>
+        <tr><td>6</td><td><b>快充条件约束</b></td><td>宣传 6 分钟充至 80% 需专属超充桩、25℃ 恒温、浅充浅放；日常 10%–80% 约 32 分钟</td><td>懂车帝实测，2026.02</td><td>E1</td></tr>
+        <tr><td>7</td><td><b>维保成本对比</b></td><td>单体更换成本约为液态电池 2.3 倍；售后网点覆盖不足液态 1/5</td><td>懂车帝维保对比，2026.02</td><td>E2</td></tr>
+        <tr><td>8</td><td><b>更换费用占比</b></td><td>半固态换包约占整车 42%；三元锂约 30%；热压封装拆包即报废</td><td>新能源服务平台统计转引／有驾，2026.07</td><td>E2</td></tr>
+        <tr><td>9</td><td><b>质保条款门槛</b></td><td>通常要求非人为损坏且单体衰减超 20% 方可更换；约 1200 次循环后衰减或超 20%</td><td>车家号／合同细则整理，2026.01</td><td>E2</td></tr>
+        <tr><td>10</td><td><b>术语与判定标准</b></td><td>T/CSAE 434-2025《全固态电池判定方法》；GB/T 48093.1—2026《电动汽车用固态电池 第 1 部分：术语和分类》；半固态液态占比 5%–10%（另一口径 5%–15%）</td><td>中国汽车工程学会／国家标准公开文本</td><td>E1</td></tr>
+        <tr><td>11</td><td><b>全固态产业化进度</b></td><td>中试良率 60%–80%（液态约 95%）；TRL5；2027 年前后小批量；占市场 1% 份额预计还需 5–10 年</td><td>车百会公开发言转引／欧阳明高公开观点，2026</td><td>E2</td></tr>
+        <tr><td>12</td><td><b>在售与在研车型</b></td><td>名爵 MG4 半固态安芯版、蔚来 ET7/ET9、智己 L6、星途 EX7/ES8、奕派、昊铂、魏牌龙鳞甲混合固液电池等</td><td>央广网／中国经济网／公开报道，2025–2026</td><td>E1</td></tr>
+        <tr><td>13</td><td><b>统计口径差异</b></td><td>中汽协口径或含液体含量 5%–10% 的准固态；严格半固态（液体 &lt;5%）实际装车量或低于 31.7GWh</td><td>36 氪产业观察，2026.07</td><td>E2</td></tr>
+        <tr><td>14</td><td><b>消费决策链路</b></td><td>信息种草 → 到店咨询 → 参数比对 → 下定 → 日常驾驶 → 衰减 → 出险 → 维修更换 → 二手处置</td><td>课程赛道链路拆解整理</td><td>E2</td></tr>
+        <tr><td>15</td><td><b>车辆购置税政策</b></td><td>2025 年购买新能源车免征购置税；2026 年起减半征收</td><td>懂车帝政策整理，2026</td><td>E2</td></tr>
+        <tr><td>16</td><td><b>宣传乱象治理</b></td><td>半固态吹成全固态、L2 辅助驾驶吹成自动驾驶等列入车展负面行为清单；国标完成术语界定</td><td>抖音行业观察／中国经济网评论，2026</td><td>E2</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="sources">
+    <p>主要独立来源：中汽协与中国汽车动力电池产业创新联盟公开数据、央广网、中国经济网、36 氪、新浪财经、东方财富研报、懂车帝实测与社区、汽车之家、车家号、有驾、知乎汽车话题、小红书购车笔记、黑猫投诉平台、二手车论坛、B 站与抖音车评评论区、国家标准与行业标准公开文本。</p>
+    <p>说明：E1 为来源明确的数字，E2 为多源交叉量级或真实语料归纳，E3 为待验证推断；摘要中仅 2 条标 E3。全部痛点均可追溯至语料编号，不含凭空编造的“看起来很真实”的用户反馈。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="footer">子谦国际 OPC 创业基础 · M2 问题定义 · 个人成果物</div>
+</footer>
+
+</body>
+</html>

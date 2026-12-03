@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M3方案设计｜固态电池后期维修风险评估工具｜OPC创业基础</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --blue-900:#1f2d5a;
+  --blue-700:#3b5bdb;
+  --blue-500:#5c7cfa;
+  --blue-100:#dbe4ff;
+  --blue-50:#f0f4ff;
+  --ink:#222831;
+  --ink-soft:#4a5568;
+  --line:#d8dbe3;
+  --bg:#f7f8fa;
+  --card:#ffffff;
+  --teal:#17a9a3;
+  --pink:#f0568c;
+  --amber:#e8a33d;
+}
+body{font-family:"Microsoft Yahei",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;padding:24px;max-width:1120px;margin:0 auto;}
+header{margin-bottom:28px;padding-bottom:18px;border-bottom:1px solid var(--line);}
+.top-nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.top-nav a{color:var(--blue-700);text-decoration:none;border:1px solid #c9cde0;padding:5px 11px;border-radius:7px;font-size:14px;background:#fff;}
+.section-meta{font-size:14px;color:var(--ink-soft);margin-bottom:12px;letter-spacing:.2px;}
+h1{font-size:25px;margin:12px 0 10px;color:var(--blue-900);line-height:1.4;}
+h2{font-size:20px;margin:0 0 16px;color:var(--blue-900);}
+h3{font-size:17px;margin:22px 0 10px;color:var(--ink);}
+h4{font-size:15px;margin:16px 0 8px;color:var(--ink-soft);}
+p{margin-bottom:12px;}
+.card{background:var(--card);padding:22px 24px;border-radius:14px;margin-bottom:22px;box-shadow:0 1px 4px rgba(20,30,60,.10);}
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+.card-num{flex:0 0 auto;width:34px;height:34px;border-radius:9px;background:var(--blue-700);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px;}
+blockquote{background:var(--blue-50);border-left:4px solid var(--blue-500);padding:14px 18px;margin:16px 0;border-radius:0 10px 10px 0;}
+.cite-label{font-size:13px;color:var(--ink-soft);}
+ul,ol{padding-left:24px;margin-bottom:14px;}
+li{margin-bottom:8px;}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;}
+th,td{border:1px solid #d1d5db;padding:9px 11px;text-align:left;vertical-align:top;}
+th{background:#eef1f7;color:var(--blue-900);font-weight:600;}
+tr.highlight td{background:var(--blue-50);}
+.score{font-weight:700;color:var(--blue-700);white-space:nowrap;}
+.tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:20px;margin-right:6px;}
+.tag-in{background:var(--blue-100);color:var(--blue-700);}
+.tag-out{background:#eef0f2;color:var(--ink-soft);}
+.yesand-block{background:var(--blue-50);padding:16px 18px;border-radius:12px;margin:18px 0;border:1px solid #e2e8ff;}
+.yesand-round{display:inline-block;background:var(--blue-700);color:#fff;font-size:13px;padding:3px 12px;border-radius:20px;margin-bottom:10px;}
+.task-book{background:var(--blue-100);padding:20px 22px;border-radius:12px;margin:18px 0;}
+.task-book h3{color:var(--blue-900);}
+.badge-mvp{display:inline-block;background:var(--teal);color:#fff;font-size:12px;padding:2px 10px;border-radius:6px;margin-left:6px;}
+.badge-cut{display:inline-block;background:#fde7ee;color:var(--pink);font-size:12px;padding:2px 10px;border-radius:6px;margin-left:6px;}
+.reflect{background:#fff;border:1px dashed #c9cde0;border-radius:12px;padding:18px 22px;}
+.footer-note{margin-top:38px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-soft);}
+@media (max-width:680px){
+  body{padding:14px;}
+  .card{padding:16px;}
+  table{font-size:12px;}
+  th,td{padding:7px 8px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="top-nav">
+    <a href="#sec-recall">01 M2问题回顾</a>
+    <a href="#sec-six">02 候选方案与评分</a>
+    <a href="#sec-yesand">03 共创记录</a>
+    <a href="#sec-select">04 选定方案</a>
+    <a href="#sec-taskbook">05 产品任务书</a>
+    <a href="#sec-reflect">06 模块反思</a>
+  </nav>
+  <div class="section-meta">子谦国际 OPC 创业基础 · M3 · 方案设计<br>新能源技术专业学员｜2026-11</div>
+  <h1>固态电池后期维修风险评估工具<br>方案设计成果</h1>
+  <p>本模块承接 M2《问题定义》输出的 HMW 问题，重点在于<strong>构思、筛选与迭代解决方案</strong>：完成六候选方案评估、人机共创推演、最终方案取舍，并交付 MVP 产品任务书。本页不再重复 M2 的原始语料与痛点梳理。</p>
+</header>
+
+<!-- 01 承接 M2 -->
+<section id="sec-recall">
+  <div class="card">
+    <div class="card-head"><div class="card-num">1</div><h2>承接 M2 问题定义 · 回顾</h2></div>
+
+    <h3>M2 人手写定稿 HMW 问题</h3>
+    <blockquote>
+      我们该如何帮助普通家庭准车主和半固态已购车主，用一套通俗简易的评估清单，看清固态电池后置的维修更换风险，让他们在购车决策、后期故障维权时，不再被后置的巨额维修成本打一个措手不及？
+    </blockquote>
+
+    <h4>目标用户（沿用 M2）</h4>
+    <p>准备选购半固态概念车型的普通家庭准车主，以及已经购入半固态车型的早期家用车主；无动力电池专业背景；能够承担新车购置预算，但对未来数年后高昂的电池维修更换成本缺乏心理预期，也缺少可使用的评估工具。</p>
+
+    <h4>核心场景（沿用 M2）</h4>
+    <ol>
+      <li><strong>选车看车阶段：</strong>销售侧重介绍新车优点，回避后期维修风险，用户处于信息弱势；</li>
+      <li><strong>用车中后期：</strong>出现电池故障后面对整套换包的高额报价，难以判断哪些属于合理必要支出、哪些可走质保。</li>
+    </ol>
+
+    <h4>需要解决的核心矛盾</h4>
+    <p>半固态电池维修多以整包更换为主，成本最高可占整车价格约四成，风险后置到购车 3–8 年后；售前普遍不披露远期风险，质保条款对固态特有失效模式界定模糊，普通车主缺少一套中立、简易的评估工具。M3 的任务，就是围绕这一矛盾提出可行的解决方向。</p>
+  </div>
+</section>
+
+<!-- 02 六候选方案与四维评分 -->
+<section id="sec-six">
+  <div class="card">
+    <div class="card-head"><div class="card-num">2</div><h2>六候选方案 &amp; 四维评分矩阵</h2></div>
+    <p>评分维度共四项，每项 1–5 分，分数越高越优：<strong>用户价值</strong>（能否直接缓解痛点）、<strong>实现可行性</strong>（个人团队能否落地）、<strong>成本可控度</strong>（投入越低分越高）、<strong>风险可控度</strong>（合规与数据风险越小分越高）。综合总分与和 HMW 的契合度，筛出入围方案。</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>编号</th>
+          <th>候选方案简述</th>
+          <th>用户价值</th>
+          <th>可行性</th>
+          <th>成本可控</th>
+          <th>风险可控</th>
+          <th>合计</th>
+          <th>结论</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="highlight">
+          <td>A</td>
+          <td>静态网页版「后期风险评估清单」：输入车型与购车信息，输出风险等级、更换成本区间参考与可截图自查清单</td>
+          <td class="score">5</td><td class="score">5</td><td class="score">5</td><td class="score">4</td>
+          <td class="score">19</td>
+          <td><span class="tag tag-in">入围</span></td>
+        </tr>
+        <tr class="highlight">
+          <td>F</td>
+          <td>离线 Excel 测算表：本地填写车型、购车价格，输出风险等级与远期成本估算，可打印带去 4S 店对照</td>
+          <td class="score">4</td><td class="score">5</td><td class="score">5</td><td class="score">4</td>
+          <td class="score">18</td>
+          <td><span class="tag tag-in">入围</span></td>
+        </tr>
+        <tr class="highlight">
+          <td>B</td>
+          <td>微信小程序维权工具库：质保条款解析、维修报价判别模板、投诉与沟通话术模板</td>
+          <td class="score">4</td><td class="score">2</td><td class="score">2</td><td class="score">3</td>
+          <td class="score">11</td>
+          <td><span class="tag tag-in">入围</span></td>
+        </tr>
+        <tr>
+          <td>C</td>
+          <td>短视频 + 图文科普合集：讲解半固态后置维修风险，分发抖音、小红书、B站</td>
+          <td class="score">3</td><td class="score">5</td><td class="score">3</td><td class="score">3</td>
+          <td class="score">14</td>
+          <td><span class="tag tag-out">淘汰</span></td>
+        </tr>
+        <tr>
+          <td>E</td>
+          <td>一对一付费咨询：代为解读维修报价、核对质保边界</td>
+          <td class="score">4</td><td class="score">3</td><td class="score">2</td><td class="score">3</td>
+          <td class="score">12</td>
+          <td><span class="tag tag-out">淘汰</span></td>
+        </tr>
+        <tr>
+          <td>D</td>
+          <td>硬件自测小设备：供车主自行检测固态电池内部暗伤</td>
+          <td class="score">5</td><td class="score">1</td><td class="score">1</td><td class="score">1</td>
+          <td class="score">8</td>
+          <td><span class="tag tag-out">淘汰</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>淘汰理由</h3>
+    <ul>
+      <li><strong>D 硬件自测设备：</strong>需要硬件研发、结构设计与检测校准，个人团队完全不可行，成本与合规风险都最高；</li>
+      <li><strong>C 短视频科普合集：</strong>属于单向内容传播，用户看完仍拿不到可直接使用的决策工具，与 HMW 要求的「简易评估清单」契合度低；</li>
+      <li><strong>E 一对一付费咨询：</strong>高度依赖人力，难以规模化覆盖大量普通车主，且个人很难持续承接咨询与责任。</li>
+    </ul>
+    <p>综合评分与契合度，入围 A、F、B 三个方案进入下一轮共创与取舍。</p>
+  </div>
+</section>
+
+<!-- 03 三轮 Yes-And 共创 -->
+<section id="sec-yesand">
+  <div class="card">
+    <div class="card-head"><div class="card-num">3</div><h2>三轮 Yes-And 人机共创记录</h2></div>
+    <p>以下保留人机迭代的中间思考痕迹：每一轮先提出原始想法，再用 Yes-And 的方式承接并补充约束，逐步收敛出最终产品形态。</p>
+
+    <div class="yesand-block">
+      <span class="yesand-round">第一轮</span>
+      <h4>从最低门槛形态切入</h4>
+      <p><strong>人的想法：</strong>优先做 F，离线 Excel 测算表门槛最低，用户下载就能用。</p>
+      <p><strong>AI Yes-And：</strong>Yes，Excel 零部署、本地即可计算风险，成本最低。And，但 Excel 在手机端体验差，多数车主习惯在手机浏览器里直接查看，也不方便转发分享；可以把 Excel 的核心测算逻辑迁移成轻量化静态网页，同时保留导出 Excel 的离线兜底版本。</p>
+      <p class="cite-label">本轮产出：确定「网页为主、Excel 为辅」的双载体思路。</p>
+    </div>
+
+    <div class="yesand-block">
+      <span class="yesand-round">第二轮</span>
+      <h4>功能裁剪，区分一期与二期</h4>
+      <p><strong>人的想法：</strong>网页版把 B 维权工具库也全部装进去，质保解析、维权话术、投诉模板一次做全。</p>
+      <p><strong>AI Yes-And：</strong>Yes，维权话术与质保解析确实是车主真实需要。And，如果首版 MVP 全部装入，内容体量过大，会稀释核心目标——第一版应聚焦「风险评估与远期成本预判」；维权话术、投诉模板放到二期迭代，不在 MVP 内实现，避免产品大而全、无法快速交付。</p>
+      <p class="cite-label">本轮产出：完成功能裁剪，明确 MVP 一期与二期迭代边界。</p>
+    </div>
+
+    <div class="yesand-block">
+      <span class="yesand-round">第三轮</span>
+      <h4>数据来源与免责边界</h4>
+      <p><strong>人的想法：</strong>网页接入真实车型数据库，自动读取各车型官方换包价格。</p>
+      <p><strong>AI Yes-And：</strong>Yes，自动读取真实报价会大幅提升体验。And，个人无法拿到车企内部报价接口，且报价随时间动态变动；MVP 不做联网数据库，改用「区间参考值 + 用户手动填入购车价」输出风险等级，并标注「仅为估算、非官方定损报价」的免责说明，规避数据版权与更新压力。</p>
+      <p class="cite-label">本轮产出：确定 MVP 不调用外部接口，全部采用静态区间估算，并加入明确免责提示。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 04 选定最终方案 -->
+<section id="sec-select">
+  <div class="card">
+    <div class="card-head"><div class="card-num">4</div><h2>选定最终方案（人落笔）</h2></div>
+    <blockquote>
+      <p><strong>最终选定：A 轻量化静态网页版「半固态电池用车后期风险评估清单」，配套提供可下载的 Excel 离线测算表作为兜底。</strong></p>
+      <p><strong>选择 A 的理由：</strong>网页在手机上直接打开，无需下载 App、无需注册小程序账号，使用门槛最低；同时保留 Excel 离线版本给电脑端用户。它直接回应 M2 的 HMW：让准车主与已购车主用一套简易工具评估后置维修风险。页面为纯静态，不需要后端服务器，个人即可独立完成。</p>
+      <p><strong>排除 F：</strong>仅做 Excel 在手机端体验差、传播弱；因此将 Excel 降格为网页的导出附属产物，不作为主产品形态。</p>
+      <p><strong>排除 B：</strong>小程序需要账号体系、平台审核与后端部署，MVP 阶段过重；维权相关内容放入产品二期迭代，不进入第一版。</p>
+      <p class="cite-label">署名：新能源技术专业 · 李航（OPC 演示跑通）</p>
+    </blockquote>
+    <p><strong>产品一句话定义：</strong>面向半固态准车主与已购车主的静态网页工具，输入基础购车信息后，输出维修风险等级、远期更换成本区间提示与自查清单；附带免责声明，仅作为消费决策参考，不构成官方定损依据。</p>
+  </div>
+</section>
+
+<!-- 05 产品任务书 -->
+<section id="sec-taskbook">
+  <div class="card">
+    <div class="card-head"><div class="card-num">5</div><h2>产品任务书（MVP 最小可行版本）</h2></div>
+    <div class="task-book">
+      <h3>3 个核心功能 <span class="badge-mvp">一期必做</span></h3>
+      <ol>
+        <li><strong>基础信息录入：</strong>用户填写车型类别、购车总价、是否半固态、购车年限；无需注册登录。</li>
+        <li><strong>风险与成本评估输出：</strong>给出三档风险等级（低 / 中 / 高）、电池整包更换成本估算区间，以及关键风险提示（质保边界、出保风险、停产配件风险）。</li>
+        <li><strong>购车与用车自查清单：</strong>生成可截图保存的自查清单——选车时可照着向销售提问，已购车车主可对照核对质保条款；页面末尾附带完整免责声明。</li>
+      </ol>
+
+      <h3>2 个创新点</h3>
+      <ol>
+        <li><strong>把后置远期风险前置到购车决策环节：</strong>现有内容多围绕新车续航与安全展开，本工具把 3–8 年后才暴露的维修更换风险，转化为购车阶段即可评估的简易指标。</li>
+        <li><strong>零账号、零部署门槛的轻量化工具：</strong>无需下载 App、无需注册，浏览器直接打开；同时支持导出 Excel 离线表格，兼顾手机与电脑两类用户，个人即可完成制作与维护。</li>
+      </ol>
+
+      <h3>MVP 明确边界 <span class="badge-cut">一期不做 · 留待二期</span></h3>
+      <ul>
+        <li>不做维权话术库、投诉模板与质保条款完整解析，列入二期迭代；</li>
+        <li>不做联网车型数据库、不自动抓取官方维修报价，首版全部使用估算区间；</li>
+        <li>不做硬件检测，不对接 4S 与保险机构；产品定位为消费决策参考工具，不是定损工具。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 06 反思 -->
+<section id="sec-reflect">
+  <div class="card">
+    <div class="card-head"><div class="card-num">6</div><h2>反思 · M3 模块最大收获</h2></div>
+    <div class="reflect">
+      <p>做 M3 才意识到：好的方案不是功能堆得越多越好，而是<strong>敢于做取舍、划定 MVP 边界</strong>。一开始我想把维权、质保解析、自动查报价全部塞进去，经过三轮 Yes-And 共创后才意识到，个人项目资源有限，必须抓住 HMW 最核心的诉求——让普通人看懂后置的维修风险。</p>
+      <p>想法很多时，要分清「必须现在做」和「以后迭代再做」。硬件、小程序、付费咨询这些方向虽然有价值，但现阶段不可行，需要果断排除。同时我理解到，MVP 不等于完美产品，而是先解决最痛的那一点：给用户一套可以直接拿给销售看的风险评估与自查清单，而不是追求大而全的系统。下一步将基于这份任务书产出静态网页原型。</p>
+      <p class="cite-label">本反思属于 M3 过程评价，作为结课证书发放依据。</p>
+    </div>
+  </div>
+</section>
+
+<div class="footer-note">
+  子谦国际 OPC 创业基础｜M3-方案设计｜静态离线 HTML 页面，无外部资源、无 JavaScript 交互，本地双击浏览器即可阅读；可上传 WorkBuddy 空间预览。
+</div>
+
+</body>
+</html>
